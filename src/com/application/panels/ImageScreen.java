@@ -1,75 +1,96 @@
 package com.application.panels;
 
 import com.GA.GeneticAlgorithm;
-import com.GA.crossover.BlendCrossover;
-import com.GA.crossover.CrossoverFunction;
-import com.GA.crossover.EnsembleCrossoverFunction;
-import com.GA.crossover.PixelwiseRGBCrossover;
-import com.GA.fitness.*;
-import com.GA.fitness.adjustment.FitnessAdjustment;
-import com.GA.fitness.adjustment.NormalisationAdjustment;
-import com.GA.generation.GenerationFunction;
-import com.GA.generation.RandomBitmapGeneration;
-import com.GA.mutation.*;
-import com.GA.selection.RouletteWheelSelection;
-import com.GA.selection.SelectionFunction;
-import com.application.Application;
 import com.utils.BitMapImage;
-import com.utils.ImageRW;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import javax.swing.JPanel;
+import javax.swing.JSplitPane;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 public class ImageScreen extends JPanel {
 
+    // The canvas used to display the currently selected image.
     public static DrawingPanel drawingPanel;
 
+    // Image display settings. Upscaling makes the small bitmap easier to view.
     public static final boolean UPSCALE = true;
     public static final int UPSCALE_FACTOR = 6;
 
+    // Default dimensions used when creating and painting the image.
     public static int currentImageHeight = 100;
     public static int currentImageWidth = 133;
 
+    // Shared application state for the displayed image and genetic algorithm.
     public static BitMapImage currentImage;
     public static GeneticAlgorithm currentGA;
     public static boolean halt;
 
-    // Singleton pattern
+    private static final Deque<BitMapImage> undoHistory = new ArrayDeque<>();
+    private static final Deque<BitMapImage> redoHistory = new ArrayDeque<>();
+
+    // A single image screen is shared by the application.
     private static final ImageScreen instance = new ImageScreen();
 
     public static ImageScreen getInstance() {
         return instance;
     }
 
-    public ImageScreen() {
+    // Replace the displayed image and record the previous state for undo.
+    public static void setImage(BitMapImage image) {
+        if (image == null) {
+            return;
+        }
+        if (currentImage != null) {
+            undoHistory.push(currentImage.copy());
+        }
+        currentImage = image.copy();
+        redoHistory.clear();
+        redraw();
+    }
 
-        // Border layout to accommodate the central image screen and the two sidebars
+    // Restore the previous image state and preserve the current state for redo.
+    public static void undo() {
+        if (currentImage != null && !undoHistory.isEmpty()) {
+            redoHistory.push(currentImage.copy());
+            currentImage = undoHistory.pop();
+            redraw();
+        }
+    }
+
+    // Reapply an image state that was previously undone.
+    public static void redo() {
+        if (currentImage != null && !redoHistory.isEmpty()) {
+            undoHistory.push(currentImage.copy());
+            currentImage = redoHistory.pop();
+            redraw();
+        }
+    }
+
+    public ImageScreen() {
+        // Use a border layout to position the main split-pane in the window.
         super(new BorderLayout());
 
-        // Left sidebar
+        // Build the controls on the left and the image canvas in the centre.
         JPanel leftPanel = LeftSidebar.getInstance();
-
-        // Middle image panel
         drawingPanel = new DrawingPanel(currentImageHeight, currentImageWidth);
-        drawingPanel.setLayout(new GridBagLayout());
 
-        // Right sidebar
+        // Build the controls on the right.
         JPanel rightPanel = RightSidebar.getInstance();
 
-        // Create splitPanes to separate the screen into three resizable panels
+        // Nest two horizontal split panes to create left, centre, and right sections.
         JSplitPane splitLeftCenter = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftPanel, drawingPanel);
-        splitLeftCenter .setResizeWeight(0.10);
+        splitLeftCenter.setResizeWeight(0.10);
         JSplitPane splitAll = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, splitLeftCenter, rightPanel);
         splitAll.setResizeWeight(0.85);
 
-        // Create the image screen JPanel and return it
-        setLayout(new BorderLayout()); // TODO: why is this here?
+        // Add the complete three-section layout to this panel.
         add(splitAll, BorderLayout.CENTER);
-
     }
 
+    // Draw one logical bitmap pixel, scaling it when upscaling is enabled.
     public static void drawPixel(int x, int y, Color color) {
         if(ImageScreen.UPSCALE) {
             for(int xc = x*ImageScreen.UPSCALE_FACTOR; xc < x*ImageScreen.UPSCALE_FACTOR + ImageScreen.UPSCALE_FACTOR; xc++)
@@ -81,10 +102,12 @@ public class ImageScreen extends JPanel {
             ImageScreen.drawingPanel.setPixel(x, y, color);
     }
 
+    // Refresh the canvas using the current application image.
     public static void redraw() {
         paintImage(ImageScreen.currentImage);
     }
 
+    // Convert every bitmap RGB value into a displayed canvas pixel.
     private static void paintImage(BitMapImage image) {
         int[][][] bitmap = image.getRgb();
         for(int y = 0; y < ImageScreen.currentImageHeight; y++) {

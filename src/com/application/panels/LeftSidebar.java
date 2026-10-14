@@ -39,11 +39,18 @@ public class LeftSidebar extends JPanel {
     private JButton btnHueOntoSaturation;
     private JButton btnSaturationOntoLightness;
     private JButton btnLightnessOntoHue;
+    private JButton undoButton;
+    private JButton redoButton;
 
 
     public LeftSidebar() {
         super();
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+
+        undoButton = new JButton("Undo");
+        undoButton.addActionListener(e -> ImageScreen.undo());
+        redoButton = new JButton("Redo");
+        redoButton.addActionListener(e -> ImageScreen.redo());
 
         JLabel lblGeneration = new JLabel("Generation");
         generateRandom = new JButton("Generate Random");
@@ -52,15 +59,14 @@ public class LeftSidebar extends JPanel {
             public void actionPerformed(ActionEvent e) {
                 if(remote) {
                     try {
-                        ImageScreen.currentImage = GenerationConnector.requestGeneration(GenerationConnector.RANDOM_BITMAP, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth);
+                        ImageScreen.setImage(GenerationConnector.requestGeneration(GenerationConnector.RANDOM_BITMAP, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth));
                     } catch (Exception ex) {
                         ex.printStackTrace();
                     }
                 }
                 else {
-                    ImageScreen.currentImage = ImageGenerator.randomPixels(ImageScreen.currentImageHeight, ImageScreen.currentImageWidth);
+                    ImageScreen.setImage(ImageGenerator.randomPixels(ImageScreen.currentImageHeight, ImageScreen.currentImageWidth));
                 }
-                ImageScreen.redraw();
             }
         });
 
@@ -70,15 +76,14 @@ public class LeftSidebar extends JPanel {
             public void actionPerformed(ActionEvent e) {
                 if(remote) {
                     try {
-                        ImageScreen.currentImage = GenerationConnector.requestGeneration(GenerationConnector.RANDOM_COLOUR, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth);
+                        ImageScreen.setImage(GenerationConnector.requestGeneration(GenerationConnector.RANDOM_COLOUR, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth));
                     } catch (Exception ex) {
                         ex.printStackTrace();
                     }
                 }
                 else {
-                    ImageScreen.currentImage = (new RandomColorGeneration()).generate(ImageScreen.currentImageHeight, ImageScreen.currentImageWidth).getImage();
+                    ImageScreen.setImage((new RandomColorGeneration()).generate(ImageScreen.currentImageHeight, ImageScreen.currentImageWidth).getImage());
                 }
-                ImageScreen.redraw();
             }
         });
 
@@ -91,15 +96,14 @@ public class LeftSidebar extends JPanel {
             public void actionPerformed(ActionEvent e) {
                 if(remote) {
                     try {
-                        ImageScreen.currentImage = FilterConnector.requestFilter(FilterConnector.FILTER_GRAYSCALE, ImageScreen.currentImage);
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.FILTER_GRAYSCALE, ImageScreen.currentImage));
                     } catch (Exception ex) {
                         ex.printStackTrace();
                     }
                 }
                 else {
-                    ImageScreen.currentImage = ImageUtils.grayscale(ImageScreen.currentImage);
+                    ImageScreen.setImage(ImageUtils.grayscale(ImageScreen.currentImage));
                 }
-                ImageScreen.redraw();
             }
         });
 
@@ -107,8 +111,7 @@ public class LeftSidebar extends JPanel {
         filterSmoothSoft.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.smoothFilter(ImageScreen.currentImage, 0.8,  0.025);
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.smoothFilter(ImageScreen.currentImage, 0.8,  0.025));
             }
         });
 
@@ -116,8 +119,7 @@ public class LeftSidebar extends JPanel {
         filterSmoothMedium.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.smoothFilter(ImageScreen.currentImage, 0.5, 0.0625);
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.smoothFilter(ImageScreen.currentImage, 0.5, 0.0625));
             }
         });
 
@@ -125,8 +127,7 @@ public class LeftSidebar extends JPanel {
         filterSmoothHard.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.smoothFilter(ImageScreen.currentImage, 0.2, 0.1);
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.smoothFilter(ImageScreen.currentImage, 0.2, 0.1));
             }
         });
 
@@ -136,15 +137,14 @@ public class LeftSidebar extends JPanel {
             public void actionPerformed(ActionEvent e) {
                 if(remote) {
                     try {
-                        ImageScreen.currentImage = FilterConnector.requestFilter(FilterConnector.FILTER_INVERT, ImageScreen.currentImage);
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.FILTER_INVERT, ImageScreen.currentImage));
                     } catch (Exception ex) {
                         ex.printStackTrace();
                     }
                 }
                 else {
-                    ImageScreen.currentImage = ImageUtils.invert(ImageScreen.currentImage);
+                    ImageScreen.setImage(ImageUtils.invert(ImageScreen.currentImage));
                 }
-                ImageScreen.redraw();
             }
         });
 
@@ -152,8 +152,7 @@ public class LeftSidebar extends JPanel {
         redRebalance.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.6, 0.2, 0.2);
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.6, 0.2, 0.2));
             }
         });
 
@@ -161,8 +160,7 @@ public class LeftSidebar extends JPanel {
         greenRebalance.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.2, 0.6, 0.2);
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.2, 0.6, 0.2));
             }
         });
 
@@ -170,8 +168,7 @@ public class LeftSidebar extends JPanel {
         blueRebalance.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.2, 0.2, 0.6);
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.2, 0.2, 0.6));
             }
         });
 
@@ -181,8 +178,7 @@ public class LeftSidebar extends JPanel {
         btnRedOntoGreen.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.spectralProjection(ImageScreen.currentImage, "Red", "Green");
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Red", "Green"));
             }
         });
 
@@ -190,8 +186,7 @@ public class LeftSidebar extends JPanel {
         btnGreenOntoBlue.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.spectralProjection(ImageScreen.currentImage, "Green", "Blue");
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Green", "Blue"));
             }
         });
 
@@ -199,8 +194,7 @@ public class LeftSidebar extends JPanel {
         btnBlueOntoRed.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.spectralProjection(ImageScreen.currentImage, "Blue", "Red");
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Blue", "Red"));
             }
         });
 
@@ -208,8 +202,7 @@ public class LeftSidebar extends JPanel {
         btnHueOntoSaturation.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.spectralProjection(ImageScreen.currentImage, "Hue", "Saturation");
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Hue", "Saturation"));
             }
         });
 
@@ -217,8 +210,7 @@ public class LeftSidebar extends JPanel {
         btnSaturationOntoLightness.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.spectralProjection(ImageScreen.currentImage, "Saturation", "Lightness");
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Saturation", "Lightness"));
             }
         });
 
@@ -226,12 +218,15 @@ public class LeftSidebar extends JPanel {
         btnLightnessOntoHue.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.currentImage = ImageUtils.spectralProjection(ImageScreen.currentImage, "Lightness", "Hue");
-                ImageScreen.redraw();
+                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Lightness", "Hue"));
             }
         });
 
         // Generation section
+        add(undoButton);
+        add(redoButton);
+        add(Box.createVerticalStrut(10));
+        add(new JSeparator(SwingConstants.HORIZONTAL));
         add(lblGeneration);
         add(generateRandom);
         add(generateColour);
@@ -267,6 +262,8 @@ public class LeftSidebar extends JPanel {
 
         // Center all buttons and labels of the left sidebar
         lblGeneration.setAlignmentX(Component.CENTER_ALIGNMENT);
+        undoButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        redoButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         generateRandom.setAlignmentX(Component.CENTER_ALIGNMENT);
         generateColour.setAlignmentX(Component.CENTER_ALIGNMENT);
         lblFilters.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -289,6 +286,8 @@ public class LeftSidebar extends JPanel {
 
         // Set all button widths to full width of the left sidebar
         generateRandom.setMaximumSize(new Dimension(Integer.MAX_VALUE, generateRandom.getPreferredSize().height));
+        undoButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, undoButton.getPreferredSize().height));
+        redoButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, redoButton.getPreferredSize().height));
         generateColour.setMaximumSize(new Dimension(Integer.MAX_VALUE, generateColour.getPreferredSize().height));
         filterGrayscale.setMaximumSize(new Dimension(Integer.MAX_VALUE, filterGrayscale.getPreferredSize().height));
         filterSmoothSoft.setMaximumSize(new Dimension(Integer.MAX_VALUE, filterSmoothSoft.getPreferredSize().height));

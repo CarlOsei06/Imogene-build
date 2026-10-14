@@ -61,8 +61,7 @@ public class GAGenerationsPanel extends JPanel {
                         if(ImageScreen.halt) break;
                         //System.out.println("Step");
                         SwingUtilities.invokeLater(() -> {
-                            ImageScreen.currentImage = ImageScreen.currentGA.best.getLast().getImage();
-                            ImageScreen.redraw();
+                            ImageScreen.setImage(ImageScreen.currentGA.best.getLast().getImage());
                         });
                         //System.out.println("Thread painted");
                     }
@@ -108,8 +107,7 @@ public class GAGenerationsPanel extends JPanel {
                 };
                 ImageScreen.currentGA.applyToAll(function);
                 SwingUtilities.invokeLater(() -> {
-                    ImageScreen.currentImage = ImageScreen.currentGA.best.getLast().getImage();
-                    ImageScreen.redraw();
+                    ImageScreen.setImage(ImageScreen.currentGA.best.getLast().getImage());
                 });
             }
         });
