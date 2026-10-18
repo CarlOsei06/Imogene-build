@@ -1,7 +1,7 @@
 package com.application.panels;
 
-import com.application.Application;
 import com.utils.BitMapImage;
+import com.utils.GifExporter;
 import com.utils.ImageUtils;
 
 import javax.swing.*;
@@ -50,6 +50,7 @@ public class GAGenerationsPanel extends JPanel {
                 btnReset.setEnabled(false);
                 btnApplySmoothing.setEnabled(false);
                 generationsRunning = generations;
+                com.GA.GeneticAlgorithm ga = ImageScreen.currentGA;
                 new Thread(() -> {
                     status = "Running";
                     updateStatusString();
@@ -57,11 +58,13 @@ public class GAGenerationsPanel extends JPanel {
                         if(ImageScreen.halt) break;
                         currentGenerationNumber = i + 1;
                         updateStatusString();
-                        ImageScreen.currentGA.gaStep();
+                        ga.gaStep();
                         if(ImageScreen.halt) break;
                         //System.out.println("Step");
                         SwingUtilities.invokeLater(() -> {
-                            ImageScreen.setImage(ImageScreen.currentGA.best.getLast().getImage());
+                            if (!ImageScreen.halt && ImageScreen.currentGA == ga) {
+                                ImageScreen.setImage(ga.best.getLast().getImage());
+                            }
                         });
                         //System.out.println("Thread painted");
                     }
@@ -92,6 +95,8 @@ public class GAGenerationsPanel extends JPanel {
         btnReset.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                ImageScreen.halt = true;
+                ImageScreen.currentGA = null;
                 RightSidebar.layout.show(RightSidebar.getInstance(), "GA Params");
             }
         });
@@ -115,7 +120,7 @@ public class GAGenerationsPanel extends JPanel {
         btnSaveAsGif.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                Application.saveGAAsGIF();
+                GifExporter.saveAsGif(ImageScreen.currentGA.best);
             }
         });
 

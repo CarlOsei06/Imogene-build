@@ -299,7 +299,7 @@ public class GAParametersPanel extends JPanel {
         if(functionName.equals(FITNESS_FUNCTION_IMAGE_LIKENESS_SIMPLE)) {
             String targetImagePath = parameters[0];
             try {
-                BitMapImage image = ImageRW.readImage(targetImagePath);
+                BitMapImage image = ImageRW.readImage(targetImagePath, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth);
                 FitnessFunction fitnessFunction = new ImageLikenessFitness(image, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth, false);
                 return fitnessFunction;
             } catch (IOException e) {
@@ -309,7 +309,7 @@ public class GAParametersPanel extends JPanel {
         if(functionName.equals(FITNESS_FUNCTION_IMAGE_LIKENESS_STRONG)) { // TODO: cleanup
             String targetImagePath = parameters[0];
             try {
-                BitMapImage image = ImageRW.readImage(targetImagePath);
+                BitMapImage image = ImageRW.readImage(targetImagePath, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth);
                 FitnessFunction fitnessFunction1 = new CheckerboardFitness();
                 //FitnessFunction fitnessFunction2 = new CheckerboardFitness();
                 FitnessFunction fitnessFunction3 = new CheckerboardFitness();
@@ -340,7 +340,7 @@ public class GAParametersPanel extends JPanel {
         if(functionName.equals(FITNESS_FUNCTION_IMAGE_LIKENESS_HUE)) {
             String targetImagePath = parameters[0];
             try {
-                BitMapImage image = ImageRW.readImage(targetImagePath);
+                BitMapImage image = ImageRW.readImage(targetImagePath, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth);
                 FitnessFunction fitnessFunction = new HueLikenessFitness(image, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth);
                 return fitnessFunction;
             } catch (IOException e) {
@@ -350,7 +350,7 @@ public class GAParametersPanel extends JPanel {
         if(functionName.equals(FITNESS_FUNCTION_IMAGE_LIKENESS_LIGHTNESS)) {
             String targetImagePath = parameters[0];
             try {
-                BitMapImage image = ImageRW.readImage(targetImagePath);
+                BitMapImage image = ImageRW.readImage(targetImagePath, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth);
                 FitnessFunction fitnessFunction = new LightnessLikenessFitness(image, ImageScreen.currentImageHeight, ImageScreen.currentImageWidth);
                 return fitnessFunction;
             } catch (IOException e) {

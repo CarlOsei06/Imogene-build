@@ -542,9 +542,15 @@ public class ImageUtils {
     }
 
     /**
-     * TODO: Untested AI-generated implementation
+     * Resizes an RGB bitmap using bilinear interpolation.
      */
     public static BitMapImage resize(BitMapImage image, int newHeight, int newWidth) {
+        if (image == null) {
+            throw new IllegalArgumentException("Image must not be null");
+        }
+        if (newHeight <= 0 || newWidth <= 0) {
+            throw new IllegalArgumentException("Resize dimensions must be greater than zero");
+        }
         int oldHeight = image.getHeight();
         int oldWidth = image.getWidth();
         int[][][] rgb = image.getRgb();
@@ -555,13 +561,15 @@ public class ImageUtils {
         double scaleX = (double) oldWidth / newWidth;
 
         for (int y = 0; y < newHeight; y++) {
-            double srcY = y * scaleY;
+            double srcY = (y + 0.5) * scaleY - 0.5;
+            srcY = Math.max(0.0, Math.min(srcY, oldHeight - 1));
             int y0 = (int) Math.floor(srcY);
             int y1 = Math.min(y0 + 1, oldHeight - 1);
             double wy = srcY - y0;
 
             for (int x = 0; x < newWidth; x++) {
-                double srcX = x * scaleX;
+                double srcX = (x + 0.5) * scaleX - 0.5;
+                srcX = Math.max(0.0, Math.min(srcX, oldWidth - 1));
                 int x0 = (int) Math.floor(srcX);
                 int x1 = Math.min(x0 + 1, oldWidth - 1);
                 double wx = srcX - x0;
@@ -578,7 +586,7 @@ public class ImageUtils {
                     double bottom = bottomLeft * (1 - wx) + bottomRight * wx;
                     double value  = top * (1 - wy) + bottom * wy;
 
-                    output[y][x][c] = (int) Math.round(value);
+                    output[y][x][c] = Math.max(0, Math.min(255, (int) Math.round(value)));
                 }
             }
         }

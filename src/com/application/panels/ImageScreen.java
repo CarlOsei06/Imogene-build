@@ -47,8 +47,32 @@ public class ImageScreen extends JPanel {
             undoHistory.push(currentImage.copy());
         }
         currentImage = image.copy();
+        currentImageHeight = currentImage.getHeight();
+        currentImageWidth = currentImage.getWidth();
+        if (drawingPanel != null) {
+            drawingPanel.resizeCanvas(currentImageWidth, currentImageHeight);
+            drawingPanel.clearCanvas();
+        }
         redoHistory.clear();
         redraw();
+    }
+
+    /**
+     * Resize the displayed image while keeping GA populations dimensionally
+     * consistent. A configured GA must be reset before its target image can be
+     * resized.
+     */
+    public static void resizeCurrentImage(int width, int height) {
+        if (currentImage == null) {
+            throw new IllegalStateException("There is no image to resize");
+        }
+        if (width <= 0 || height <= 0) {
+            throw new IllegalArgumentException("Image dimensions must be greater than zero");
+        }
+        if (currentGA != null) {
+            throw new IllegalStateException("Reset the genetic algorithm before resizing the image");
+        }
+        setImage(com.utils.ImageUtils.resize(currentImage, height, width));
     }
 
     // Restore the previous image state and preserve the current state for redo.
@@ -56,6 +80,7 @@ public class ImageScreen extends JPanel {
         if (currentImage != null && !undoHistory.isEmpty()) {
             redoHistory.push(currentImage.copy());
             currentImage = undoHistory.pop();
+            updateCanvasDimensions();
             redraw();
         }
     }
@@ -65,7 +90,17 @@ public class ImageScreen extends JPanel {
         if (currentImage != null && !redoHistory.isEmpty()) {
             undoHistory.push(currentImage.copy());
             currentImage = redoHistory.pop();
+            updateCanvasDimensions();
             redraw();
+        }
+    }
+
+    private static void updateCanvasDimensions() {
+        currentImageHeight = currentImage.getHeight();
+        currentImageWidth = currentImage.getWidth();
+        if (drawingPanel != null) {
+            drawingPanel.resizeCanvas(currentImageWidth, currentImageHeight);
+            drawingPanel.clearCanvas();
         }
     }
 
@@ -109,9 +144,12 @@ public class ImageScreen extends JPanel {
 
     // Convert every bitmap RGB value into a displayed canvas pixel.
     private static void paintImage(BitMapImage image) {
+        if (image == null || drawingPanel == null) {
+            return;
+        }
         int[][][] bitmap = image.getRgb();
-        for(int y = 0; y < ImageScreen.currentImageHeight; y++) {
-            for(int x = 0; x < ImageScreen.currentImageWidth; x++) {
+        for(int y = 0; y < image.getHeight(); y++) {
+            for(int x = 0; x < image.getWidth(); x++) {
                 drawPixel(x, y, new Color(bitmap[y][x][0], bitmap[y][x][1], bitmap[y][x][2]));
             }
         }

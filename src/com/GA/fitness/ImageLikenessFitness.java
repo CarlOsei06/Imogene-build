@@ -23,7 +23,7 @@ public class ImageLikenessFitness extends FitnessFunction {
         this.targetImage = ImageUtils.resize(targetImage, height, width);
         this.euclidean = euclidean;
 
-        int[][][] rgb = targetImage.getRgb();
+        int[][][] rgb = this.targetImage.getRgb();
 
         rDiffs = new int[height][width];
         gDiffs = new int[height][width];

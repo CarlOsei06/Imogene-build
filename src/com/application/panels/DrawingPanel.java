@@ -9,13 +9,23 @@ public class DrawingPanel extends JPanel {
 
     public DrawingPanel(int height, int width) {
         setLayout(new GridBagLayout());
-        if(ImageScreen.UPSCALE) {
+        resizeCanvas(width, height);
+        clearCanvas();
+    }
+
+    public void resizeCanvas(int width, int height) {
+        if (width <= 0 || height <= 0) {
+            throw new IllegalArgumentException("Canvas dimensions must be greater than zero");
+        }
+        if (ImageScreen.UPSCALE) {
             width *= ImageScreen.UPSCALE_FACTOR;
             height *= ImageScreen.UPSCALE_FACTOR;
         }
-        this.setSize(width, height);
-        canvas = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_RGB);
-        clearCanvas();
+        setPreferredSize(new Dimension(width, height));
+        setSize(width, height);
+        canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        revalidate();
+        repaint();
     }
 
     public void setPixel(int x, int y, Color color) {

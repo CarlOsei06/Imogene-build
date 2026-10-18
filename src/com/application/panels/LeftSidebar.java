@@ -41,6 +41,7 @@ public class LeftSidebar extends JPanel {
     private JButton btnLightnessOntoHue;
     private JButton undoButton;
     private JButton redoButton;
+    private JButton resizeImage;
 
 
     public LeftSidebar() {
@@ -51,6 +52,9 @@ public class LeftSidebar extends JPanel {
         undoButton.addActionListener(e -> ImageScreen.undo());
         redoButton = new JButton("Redo");
         redoButton.addActionListener(e -> ImageScreen.redo());
+
+        resizeImage = new JButton("Resize Image");
+        resizeImage.addActionListener(e -> showResizeDialog());
 
         JLabel lblGeneration = new JLabel("Generation");
         generateRandom = new JButton("Generate Random");
@@ -225,6 +229,7 @@ public class LeftSidebar extends JPanel {
         // Generation section
         add(undoButton);
         add(redoButton);
+        add(resizeImage);
         add(Box.createVerticalStrut(10));
         add(new JSeparator(SwingConstants.HORIZONTAL));
         add(lblGeneration);
@@ -264,6 +269,7 @@ public class LeftSidebar extends JPanel {
         lblGeneration.setAlignmentX(Component.CENTER_ALIGNMENT);
         undoButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         redoButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        resizeImage.setAlignmentX(Component.CENTER_ALIGNMENT);
         generateRandom.setAlignmentX(Component.CENTER_ALIGNMENT);
         generateColour.setAlignmentX(Component.CENTER_ALIGNMENT);
         lblFilters.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -288,6 +294,7 @@ public class LeftSidebar extends JPanel {
         generateRandom.setMaximumSize(new Dimension(Integer.MAX_VALUE, generateRandom.getPreferredSize().height));
         undoButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, undoButton.getPreferredSize().height));
         redoButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, redoButton.getPreferredSize().height));
+        resizeImage.setMaximumSize(new Dimension(Integer.MAX_VALUE, resizeImage.getPreferredSize().height));
         generateColour.setMaximumSize(new Dimension(Integer.MAX_VALUE, generateColour.getPreferredSize().height));
         filterGrayscale.setMaximumSize(new Dimension(Integer.MAX_VALUE, filterGrayscale.getPreferredSize().height));
         filterSmoothSoft.setMaximumSize(new Dimension(Integer.MAX_VALUE, filterSmoothSoft.getPreferredSize().height));
@@ -305,6 +312,52 @@ public class LeftSidebar extends JPanel {
         btnHueOntoSaturation.setMaximumSize(new Dimension(Integer.MAX_VALUE, btnHueOntoSaturation.getPreferredSize().height));
         btnSaturationOntoLightness.setMaximumSize(new Dimension(Integer.MAX_VALUE, btnSaturationOntoLightness.getPreferredSize().height));
         btnLightnessOntoHue.setMaximumSize(new Dimension(Integer.MAX_VALUE, btnLightnessOntoHue.getPreferredSize().height));
+    }
+
+    private void showResizeDialog() {
+        if (ImageScreen.currentImage == null) {
+            showResizeError("There is no image to resize.");
+            return;
+        }
+
+        JTextField widthField = new JTextField(String.valueOf(ImageScreen.currentImage.getWidth()), 8);
+        JTextField heightField = new JTextField(String.valueOf(ImageScreen.currentImage.getHeight()), 8);
+        JPanel fields = new JPanel(new GridLayout(2, 2, 5, 5));
+        fields.add(new JLabel("Width:"));
+        fields.add(widthField);
+        fields.add(new JLabel("Height:"));
+        fields.add(heightField);
+
+        int result = JOptionPane.showConfirmDialog(
+                this, fields, "Resize Image", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        final int width;
+        final int height;
+        try {
+            width = Integer.parseInt(widthField.getText().trim());
+            height = Integer.parseInt(heightField.getText().trim());
+            if (width <= 0 || height <= 0) {
+                throw new NumberFormatException();
+            }
+        } catch (NumberFormatException ex) {
+            showResizeError("Width and height must be positive whole numbers.");
+            return;
+        }
+
+        try {
+            ImageScreen.resizeCurrentImage(width, height);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            showResizeError(ex.getMessage());
+        }
+    }
+
+    private void showResizeError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Unable to resize image",
+                JOptionPane.ERROR_MESSAGE);
     }
 
     public void setRemote(boolean remote) {

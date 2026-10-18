@@ -1,7 +1,5 @@
 package com.utils;
 
-import com.application.panels.ImageScreen;
-
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -10,13 +8,17 @@ import java.io.IOException;
 
 public class ImageRW {
 
-    // TODO: finish parametrisation, e.g. add upscale factor as parameter
     public static BufferedImage toBufferedImage(BitMapImage image) {
-        int[][][] pixels = image.getRgb();
-        int scale = ImageScreen.UPSCALE_FACTOR;
+        return toBufferedImage(image, 1);
+    }
 
-        int height = pixels.length;
-        int width = pixels[0].length;
+    public static BufferedImage toBufferedImage(BitMapImage image, int scale) {
+        if (image == null || scale <= 0) {
+            throw new IllegalArgumentException("Image and scale must be valid");
+        }
+        int[][][] pixels = image.getRgb();
+        int height = image.getHeight();
+        int width = image.getWidth();
         int scaledHeight = height * scale;
         int scaledWidth = width * scale;
 
@@ -46,6 +48,9 @@ public class ImageRW {
 
     public static BitMapImage readImage(String path) throws IOException {
         BufferedImage img = ImageIO.read(new File(path));
+        if (img == null) {
+            throw new IOException("Unable to decode image: " + path);
+        }
         int height = img.getHeight();
         int width = img.getWidth();
         int[][][] pixels = new int[height][width][3];
@@ -62,28 +67,26 @@ public class ImageRW {
         return new BitMapImage(pixels);
     }
 
+    public static BitMapImage readImage(String path, int height, int width) throws IOException {
+        return ImageUtils.resize(readImage(path), height, width);
+    }
+
     public static void writeImage(BitMapImage image, String format, String outputPath) throws IOException {
-        int[][][] pixels = image.getRgb();
-
-        int height = pixels.length;
-        int width = pixels[0].length;
-
-        // Create a BufferedImage
-        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-
-        // Fill in the pixels
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                int r = pixels[y][x][0];
-                int g = pixels[y][x][1];
-                int b = pixels[y][x][2];
-                int rgb = (r << 16) | (g << 8) | b;
-                img.setRGB(x, y, rgb);
-            }
+        if (image == null) {
+            throw new IllegalArgumentException("Image must be valid");
         }
+        writeImage(image, format, outputPath, image.getWidth(), image.getHeight());
+    }
 
-        // Write to file (format can be "png", "bmp", or "jpg")
-        ImageIO.write(img, format, new File(outputPath));
+    public static void writeImage(BitMapImage image, String format, String outputPath,
+                                  int width, int height) throws IOException {
+        if (image == null || width <= 0 || height <= 0) {
+            throw new IllegalArgumentException("Image and export dimensions must be valid");
+        }
+        BufferedImage output = toBufferedImage(ImageUtils.resize(image, height, width), 1);
+        if (!ImageIO.write(output, format, new File(outputPath))) {
+            throw new IOException("No image writer found for format: " + format);
+        }
     }
 
 }

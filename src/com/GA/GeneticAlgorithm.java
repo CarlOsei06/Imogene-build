@@ -51,6 +51,13 @@ public class GeneticAlgorithm {
             MutationFunction mutationFunction,
             FitnessAdjustment fitnessAdjustment) {
 
+        if (height <= 0 || width <= 0) {
+            throw new IllegalArgumentException("GA image dimensions must be greater than zero");
+        }
+        if (populationSize <= 0) {
+            throw new IllegalArgumentException("GA population size must be greater than zero");
+        }
+
         // Initialise parameters
         this.width = width;
         this.height = height;
@@ -69,6 +76,7 @@ public class GeneticAlgorithm {
         population = new IndividualImage[populationSize];
         for(int i = 0; i < populationSize; i++) {
             population[i] = generationFunction.generate(height, width);
+            validateImageDimensions(population[i]);
             population[i].assignFitness(fitnessFunction.fitness(population[i]));
         }
     }
@@ -203,6 +211,7 @@ public class GeneticAlgorithm {
             IndividualImage parent2 = parents[1];
             nextPopulation[i] = crossOverFunction.crossover(parent1, parent2);
             nextPopulation[i] = mutationFunction.mutate(nextPopulation[i]);
+            validateImageDimensions(nextPopulation[i]);
         }
 
         // Use EDA approach to generate some individuals using averages of top 50% of the population
@@ -214,6 +223,7 @@ public class GeneticAlgorithm {
         // Re-generate some individuals
         for(int i = populationSize - regeneration; i < populationSize; i++) {
             nextPopulation[i] = generationFunction.generate(height, width);
+            validateImageDimensions(nextPopulation[i]);
         }
 
         // Recalculate fitnesses of all individuals
@@ -277,8 +287,28 @@ public class GeneticAlgorithm {
     // For use in manual adjustments between GA steps
     public void applyToAll(Function<BitMapImage, BitMapImage> function) {
         for(int i = 0; i < populationSize; i++) {
-            population[i] = new IndividualImage((BitMapImage) function.apply(population[i].getImage()));
+            BitMapImage image = function.apply(population[i].getImage());
+            if (image == null) {
+                throw new IllegalArgumentException("Image transformation must return an image");
+            }
+            validateImageDimensions(image);
+            population[i] = new IndividualImage(image);
             population[i].assignFitness(fitnessFunction.fitness(population[i]));
+        }
+
+    }
+
+    private void validateImageDimensions(IndividualImage individual) {
+        if (individual == null) {
+            throw new IllegalArgumentException("GA image must not be null");
+        }
+        validateImageDimensions(individual.getImage());
+    }
+
+    private void validateImageDimensions(BitMapImage image) {
+        if (image == null || image.getHeight() != height || image.getWidth() != width) {
+            throw new IllegalArgumentException(
+                    "GA images must have dimensions " + width + "x" + height);
         }
     }
 
