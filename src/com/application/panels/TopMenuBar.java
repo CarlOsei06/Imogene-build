@@ -37,7 +37,7 @@ public class TopMenuBar extends JMenuBar {
 
         add(fileMenu);
 
-        //setVisible(false);
+        setVisible(false);
     }
 
     private void saveImageToFile() {

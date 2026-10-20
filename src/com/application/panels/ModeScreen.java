@@ -22,6 +22,7 @@ public class ModeScreen extends JPanel {
             @Override
             public void actionPerformed(ActionEvent e) {
                 ApplicationWindow.layout.show(ApplicationWindow.cards, "Image");
+                TopMenuBar.getInstance().setVisible(true);
             }
         });
 
