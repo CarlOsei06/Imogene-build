@@ -1,5 +1,6 @@
 package com.application.panels;
 
+import com.utils.BitMapImage;
 import com.utils.ImageRW;
 
 import javax.swing.*;
@@ -102,6 +103,27 @@ public class TopMenuBar extends JMenuBar {
     }
 
     private void loadImageFromFile() {
+        if(ImageScreen.currentGA != null) {
+            showErrorWindow("Load Failed", "Reset the GA before loading a new image");
+            return;
+        }
+
+        JFileChooser chooser = createChooser();
+        chooser.setAcceptAllFileFilterUsed(true);
+        if(chooser.showOpenDialog(ApplicationWindow.getInstance()) != JFileChooser.APPROVE_OPTION)
+            return;
+
+        String path = chooser.getSelectedFile().getAbsolutePath();
+        try {
+            BitMapImage loadedImage = ImageRW.readImage(
+                    path,
+                    ImageScreen.currentImageHeight,
+                    ImageScreen.currentImageWidth
+            );
+            ImageScreen.setImage(loadedImage);
+        } catch (IOException | IllegalArgumentException e) {
+            showErrorWindow("Load Failed", "Failed to load image with error: " + e.getMessage());
+        }
     }
 
     private void showErrorWindow(String title, String message) {
