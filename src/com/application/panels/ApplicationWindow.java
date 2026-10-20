@@ -28,6 +28,8 @@ public class ApplicationWindow extends JFrame {
         setSize(1500, 800);
         setLocationRelativeTo(null);
 
+        setJMenuBar(TopMenuBar.getInstance());
+
         // Card for choosing to run the application locally or connect to a remote backend
         JPanel modeScreen = ModeScreen.getInstance();
 
