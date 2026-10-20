@@ -1,8 +1,13 @@
 package com.application.panels;
 
+import com.utils.ImageRW;
+
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.awt.event.KeyEvent;
+import java.io.File;
+import java.io.IOException;
 
 public class TopMenuBar extends JMenuBar {
     private static final TopMenuBar instance = new TopMenuBar();
@@ -40,9 +45,66 @@ public class TopMenuBar extends JMenuBar {
         setVisible(false);
     }
 
+    private JFileChooser createChooser() {
+        JFileChooser chooser = new JFileChooser(new File(System.getProperty("user.dir")));
+        chooser.setAcceptAllFileFilterUsed(false);
+        chooser.addChoosableFileFilter(new FileNameExtensionFilter("PNG", "png"));
+        chooser.addChoosableFileFilter(new FileNameExtensionFilter("JPG", "jpg", "jpeg"));
+        chooser.addChoosableFileFilter(new FileNameExtensionFilter("BMP", "bmp"));
+
+        return chooser;
+    }
+
     private void saveImageToFile() {
+        if(ImageScreen.currentImage == null) {
+            showErrorWindow("Save Failed", "the image you are trying to save does not exist");
+            return;
+        }
+
+        JFileChooser chooser = createChooser();
+        if(chooser.showSaveDialog(ApplicationWindow.getInstance()) != JFileChooser.APPROVE_OPTION)
+            return;
+
+        File file = chooser.getSelectedFile();
+        FileNameExtensionFilter filter = (FileNameExtensionFilter) chooser.getFileFilter();
+        String format = filter.getExtensions()[0];
+        String name = file.getName().toLowerCase();
+
+        boolean hasExtension = false;
+        for (String extension : filter.getExtensions()) {
+            if (name.endsWith("." + extension)) {
+                hasExtension = true;
+                break;
+            }
+        }
+
+        if(!hasExtension)
+            file = new File(file.getParentFile(), file.getName() + "." + format);
+
+        if(file.exists()) {
+            int overwrite = JOptionPane.showConfirmDialog(
+                    ApplicationWindow.getInstance(),
+                    file.getName() + " already exists. Would you like to overwrite it?",
+                    "Confirm Overwrite",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            if(overwrite != JOptionPane.YES_OPTION)
+                return;
+        }
+
+        try {
+            ImageRW.writeImage(ImageScreen.currentImage, format, file.getAbsolutePath());
+        } catch (IOException | IllegalArgumentException e) {
+            showErrorWindow("Save Failed", "Failed to load image with error: " + e.getMessage());
+        }
     }
 
     private void loadImageFromFile() {
+    }
+
+    private void showErrorWindow(String title, String message) {
+        JOptionPane.showMessageDialog(null, message, title, JOptionPane.ERROR_MESSAGE);
     }
 }
