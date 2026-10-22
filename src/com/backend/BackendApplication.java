@@ -11,6 +11,8 @@ import com.utils.ImageUtils;
 import com.utils.Util;
 
 import javax.imageio.ImageIO;
+import java.awt.*;
+import java.awt.event.ActionEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -130,6 +132,33 @@ public class BackendApplication {
 
                 if(type.equalsIgnoreCase("blue_red"))
                     image = ImageUtils.spectralProjection(image, "Blue", "Red");
+
+                if(type.equalsIgnoreCase("smooth_soft"))
+                    image = ImageUtils.smoothFilter(image,0.8, 0.025);
+
+                if(type.equalsIgnoreCase("smooth_medium"))
+                    image = ImageUtils.smoothFilter(image,0.5, 0.0625);
+
+                if(type.equalsIgnoreCase("smooth_hard"))
+                    image = ImageUtils.smoothFilter(image,0.2, 0.1);
+
+                if(type.equalsIgnoreCase("rebalance_red"))
+                    image = ImageUtils.rgbBalancing(image, 0.6, 0.2, 0.2);
+
+                if(type.equalsIgnoreCase("rebalance_green"))
+                    image = ImageUtils.rgbBalancing(image, 0.2, 0.6, 0.2);
+
+                if(type.equalsIgnoreCase("rebalance_blue"))
+                    image = ImageUtils.rgbBalancing(image, 0.2, 0.2, 0.6);
+
+                if(type.equalsIgnoreCase("hue_saturation"))
+                    image =ImageUtils.spectralProjection(image, "Hue", "Saturation");
+
+                if(type.equalsIgnoreCase("saturation_lightness"))
+                    image = ImageUtils.spectralProjection(image, "Saturation", "Lightness");
+
+                if(type.equalsIgnoreCase("lightness_hue"))
+                    image = ImageUtils.spectralProjection(image, "Lightness", "Hue");
 
                 String json = Util.arrayToJson(image.getRgb());
                 exchange.getResponseHeaders().set("Content-Type", "application/json");

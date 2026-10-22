@@ -14,9 +14,20 @@ public class FilterConnector {
 
     public static final String FILTER_GRAYSCALE = "grayscale";
     public static final String FILTER_INVERT = "invert";
-    public static final String FILTER_RED_GREEN = "red_green";
-    public static final String FILTER_GREEN_BLUE = "green_blue";
-    public static final String FILTER_BLUE_RED = "blue_red";
+    //Josh: Added Filters
+    public static final String FILTER_SMOOTH_SOFT = "smooth_soft";
+    public static final String FILTER_SMOOTH_MEDIUM = "smooth_medium";
+    public static final String FILTER_SMOOTH_HARD = "smooth_hard";
+    public static final String FILTER_REBALANCE_RED = "rebalance_red";
+    public static final String FILTER_REBALANCE_GREEN = "rebalance_green";
+    public static final String FILTER_REBALANCE_BLUE = "rebalance_blue";
+    // Josh: Added Spectrum Projection Filters
+    public static final String PROJECTION_RED_GREEN = "red_green";
+    public static final String PROJECTION_GREEN_BLUE = "green_blue";
+    public static final String PROJECTION_BLUE_RED = "blue_red";
+    public static final String PROJECTION_HUE_SATURATION = "hue_saturation";
+    public static final String PROJECTION_SATURATION_LIGHTNESS = "saturation_lightness";
+    public static final String PROJECTION_LIGHTNESS_HUE = "lightness_hue";
 
     public static BitMapImage requestFilter(String type, BitMapImage image) throws IOException, InterruptedException {
 

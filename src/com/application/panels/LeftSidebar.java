@@ -115,7 +115,16 @@ public class LeftSidebar extends JPanel {
         filterSmoothSoft.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.smoothFilter(ImageScreen.currentImage, 0.8,  0.025));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.FILTER_SMOOTH_SOFT, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.smoothFilter(ImageScreen.currentImage, 0.8,  0.025));
+                }
             }
         });
 
@@ -123,7 +132,16 @@ public class LeftSidebar extends JPanel {
         filterSmoothMedium.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.smoothFilter(ImageScreen.currentImage, 0.5, 0.0625));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.FILTER_SMOOTH_MEDIUM, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.smoothFilter(ImageScreen.currentImage, 0.5,  0.0625));
+                }
             }
         });
 
@@ -131,7 +149,16 @@ public class LeftSidebar extends JPanel {
         filterSmoothHard.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.smoothFilter(ImageScreen.currentImage, 0.2, 0.1));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.FILTER_SMOOTH_HARD, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.smoothFilter(ImageScreen.currentImage, 0.2,  0.1));
+                }
             }
         });
 
@@ -156,7 +183,16 @@ public class LeftSidebar extends JPanel {
         redRebalance.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.6, 0.2, 0.2));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.FILTER_REBALANCE_RED, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.6, 0.2, 0.2));
+                }
             }
         });
 
@@ -164,7 +200,16 @@ public class LeftSidebar extends JPanel {
         greenRebalance.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.2, 0.6, 0.2));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.FILTER_REBALANCE_GREEN, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.2, 0.6, 0.2));
+                }
             }
         });
 
@@ -172,7 +217,16 @@ public class LeftSidebar extends JPanel {
         blueRebalance.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.2, 0.2, 0.6));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.FILTER_REBALANCE_BLUE, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.rgbBalancing(ImageScreen.currentImage, 0.2, 0.2, 0.6));
+                }
             }
         });
 
@@ -184,7 +238,7 @@ public class LeftSidebar extends JPanel {
             public void actionPerformed(ActionEvent e) {
                 if(remote) {
                     try {
-                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.FILTER_RED_GREEN, ImageScreen.currentImage));
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.PROJECTION_RED_GREEN, ImageScreen.currentImage));
                     } catch (Exception ex) {
                         ex.printStackTrace();
                     }
@@ -199,7 +253,16 @@ public class LeftSidebar extends JPanel {
         btnGreenOntoBlue.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Green", "Blue"));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.PROJECTION_GREEN_BLUE, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Green", "Blue"));
+                }
             }
         });
 
@@ -207,7 +270,16 @@ public class LeftSidebar extends JPanel {
         btnBlueOntoRed.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Blue", "Red"));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.PROJECTION_BLUE_RED, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Blue", "Red"));
+                }
             }
         });
 
@@ -215,7 +287,16 @@ public class LeftSidebar extends JPanel {
         btnHueOntoSaturation.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Hue", "Saturation"));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.PROJECTION_HUE_SATURATION, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Hue", "Saturation"));
+                }
             }
         });
 
@@ -223,7 +304,16 @@ public class LeftSidebar extends JPanel {
         btnSaturationOntoLightness.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Saturation", "Lightness"));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.PROJECTION_SATURATION_LIGHTNESS, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Saturation", "Lightness"));
+                }
             }
         });
 
@@ -231,7 +321,16 @@ public class LeftSidebar extends JPanel {
         btnLightnessOntoHue.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Lightness", "Hue"));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.PROJECTION_LIGHTNESS_HUE, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Lightness", "Hue"));
+                }
             }
         });
 
@@ -374,19 +473,19 @@ public class LeftSidebar extends JPanel {
             generateRandom.setVisible(true);
             generateColour.setVisible(true);
             filterGrayscale.setVisible(true);
-            filterSmoothSoft.setVisible(false);
-            filterSmoothMedium.setVisible(false);
-            filterSmoothHard.setVisible(false);
+            filterSmoothSoft.setVisible(true);
+            filterSmoothMedium.setVisible(true);
+            filterSmoothHard.setVisible(true);
             filterInvert.setVisible(true);
-            redRebalance.setVisible(false);
-            greenRebalance.setVisible(false);
-            blueRebalance.setVisible(false);
+            redRebalance.setVisible(true);
+            greenRebalance.setVisible(true);
+            blueRebalance.setVisible(true);
             btnRedOntoGreen.setVisible(true);
             btnGreenOntoBlue.setVisible(true);
             btnBlueOntoRed.setVisible(true);
-            btnHueOntoSaturation.setVisible(false);
-            btnSaturationOntoLightness.setVisible(false);
-            btnLightnessOntoHue.setVisible(false);
+            btnHueOntoSaturation.setVisible(true);
+            btnSaturationOntoLightness.setVisible(true);
+            btnLightnessOntoHue.setVisible(true);
             this.remote = true;
         } else {
             generateRandom.setVisible(true);
