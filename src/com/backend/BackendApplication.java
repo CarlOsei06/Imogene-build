@@ -2,7 +2,6 @@ package com.backend;
 
 import com.GA.ImageGenerator;
 import com.GA.generation.RandomColorGeneration;
-import com.application.panels.ImageScreen;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
@@ -10,10 +9,7 @@ import com.utils.BitMapImage;
 import com.utils.ImageUtils;
 import com.utils.Util;
 
-import javax.imageio.ImageIO;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -38,26 +34,34 @@ public class BackendApplication {
         System.out.println("Server started on http://localhost:" + portNumber);
     }
 
+
     static class RootHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            String response = "<!DOCTYPE html>\n" + // TODO: move to a separate html file
-                    "<html lang=\"en\">\n" +
-                    "<head>\n" +
-                    "  <title>Imogene API</title>\n" +
-                    "</head>\n" +
-                    "<body>\n" +
-                    "\t<p>\n" +
-                    "\t\tWelcome to Imogene API.\n" +
-                    "\t</p>\n" +
-                    "</body>\n" +
-                    "</html>";
-            exchange.sendResponseHeaders(200, response.getBytes().length);
+
+            InputStream input = BackendApplication.class
+                    .getResourceAsStream("/index.html");
+
+            if (input == null) {
+                exchange.sendResponseHeaders(404, -1);
+                return;
+            }
+
+            byte[] response = input.readAllBytes();
+            input.close();
+
+            exchange.getResponseHeaders().set(
+                    "Content-Type", "text/html; charset=UTF-8"
+            );
+
+            exchange.sendResponseHeaders(200, response.length);
+
             try (OutputStream os = exchange.getResponseBody()) {
-                os.write(response.getBytes());
+                os.write(response);
             }
         }
     }
+
 
     static class GenerationHandler implements HttpHandler {
         @Override
@@ -124,15 +128,7 @@ public class BackendApplication {
                 if(type.equalsIgnoreCase("invert"))
                     image = ImageUtils.invert(image);
 
-                if(type.equalsIgnoreCase("red_green"))
-                    image = ImageUtils.spectralProjection(image, "Red", "Green");
-
-                if(type.equalsIgnoreCase("green_blue"))
-                    image = ImageUtils.spectralProjection(image, "Green", "Blue");
-
-                if(type.equalsIgnoreCase("blue_red"))
-                    image = ImageUtils.spectralProjection(image, "Blue", "Red");
-
+                // Josh: Added calls for Filters
                 if(type.equalsIgnoreCase("smooth_soft"))
                     image = ImageUtils.smoothFilter(image,0.8, 0.025);
 
@@ -150,6 +146,16 @@ public class BackendApplication {
 
                 if(type.equalsIgnoreCase("rebalance_blue"))
                     image = ImageUtils.rgbBalancing(image, 0.2, 0.2, 0.6);
+
+                // Josh: Added calls for Spectrum Projections
+                if(type.equalsIgnoreCase("red_green"))
+                    image = ImageUtils.spectralProjection(image, "Red", "Green");
+
+                if(type.equalsIgnoreCase("green_blue"))
+                    image = ImageUtils.spectralProjection(image, "Green", "Blue");
+
+                if(type.equalsIgnoreCase("blue_red"))
+                    image = ImageUtils.spectralProjection(image, "Blue", "Red");
 
                 if(type.equalsIgnoreCase("hue_saturation"))
                     image =ImageUtils.spectralProjection(image, "Hue", "Saturation");
