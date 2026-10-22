@@ -182,7 +182,16 @@ public class LeftSidebar extends JPanel {
         btnRedOntoGreen.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Red", "Green"));
+                if(remote) {
+                    try {
+                        ImageScreen.setImage(FilterConnector.requestFilter(FilterConnector.FILTER_RED_GREEN, ImageScreen.currentImage));
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+                else {
+                    ImageScreen.setImage(ImageUtils.spectralProjection(ImageScreen.currentImage, "Red", "Green"));
+                }
             }
         });
 
@@ -372,9 +381,9 @@ public class LeftSidebar extends JPanel {
             redRebalance.setVisible(false);
             greenRebalance.setVisible(false);
             blueRebalance.setVisible(false);
-            btnRedOntoGreen.setVisible(false);
-            btnGreenOntoBlue.setVisible(false);
-            btnBlueOntoRed.setVisible(false);
+            btnRedOntoGreen.setVisible(true);
+            btnGreenOntoBlue.setVisible(true);
+            btnBlueOntoRed.setVisible(true);
             btnHueOntoSaturation.setVisible(false);
             btnSaturationOntoLightness.setVisible(false);
             btnLightnessOntoHue.setVisible(false);

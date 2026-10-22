@@ -122,6 +122,15 @@ public class BackendApplication {
                 if(type.equalsIgnoreCase("invert"))
                     image = ImageUtils.invert(image);
 
+                if(type.equalsIgnoreCase("red_green"))
+                    image = ImageUtils.spectralProjection(image, "Red", "Green");
+
+                if(type.equalsIgnoreCase("green_blue"))
+                    image = ImageUtils.spectralProjection(image, "Green", "Blue");
+
+                if(type.equalsIgnoreCase("blue_red"))
+                    image = ImageUtils.spectralProjection(image, "Blue", "Red");
+
                 String json = Util.arrayToJson(image.getRgb());
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
                 exchange.sendResponseHeaders(200, json.getBytes().length);

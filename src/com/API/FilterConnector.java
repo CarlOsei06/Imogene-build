@@ -14,6 +14,9 @@ public class FilterConnector {
 
     public static final String FILTER_GRAYSCALE = "grayscale";
     public static final String FILTER_INVERT = "invert";
+    public static final String FILTER_RED_GREEN = "red_green";
+    public static final String FILTER_GREEN_BLUE = "green_blue";
+    public static final String FILTER_BLUE_RED = "blue_red";
 
     public static BitMapImage requestFilter(String type, BitMapImage image) throws IOException, InterruptedException {
 
