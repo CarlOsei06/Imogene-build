@@ -3,11 +3,13 @@ JAVA = java
 
 SRC_DIR = src
 BIN_DIR = bin
+TEST_BIN_DIR = bin-test
 MAIN_CLASS = com.application.Application
 BACKEND_CLASS = com.backend.BackendApplication
 
 # Find all .java files recursively
 SOURCES := $(shell find $(SRC_DIR) -name "*.java")
+TEST_SOURCES := $(shell find test -name "*.java")
 
 # Default target
 all:
@@ -20,7 +22,13 @@ run: all
 backend: all
 	$(JAVA) -cp $(BIN_DIR) $(BACKEND_CLASS)
 
+test:
+	@mkdir -p $(TEST_BIN_DIR)
+	$(JAVAC) -d $(TEST_BIN_DIR) $(SOURCES) $(TEST_SOURCES)
+	$(JAVA) -Djava.awt.headless=true -cp $(TEST_BIN_DIR) UnitTestRunner
+
 clean:
 	rm -rf $(BIN_DIR)
+	rm -rf $(TEST_BIN_DIR)
 
-.PHONY: all run clean
+.PHONY: all run backend test clean
