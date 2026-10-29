@@ -1,5 +1,6 @@
 package com.backend;
 
+import com.GA.GeneticAlgorithm;
 import com.GA.ImageGenerator;
 import com.GA.generation.RandomColorGeneration;
 import com.sun.net.httpserver.HttpExchange;
@@ -8,6 +9,7 @@ import com.sun.net.httpserver.HttpServer;
 import com.utils.BitMapImage;
 import com.utils.ImageUtils;
 import com.utils.Util;
+import com.application.GABuilder;
 
 import java.awt.*;
 import java.io.IOException;
@@ -27,6 +29,13 @@ public class BackendApplication {
         server.createContext("/", new RootHandler());
         server.createContext("/generate", new GenerationHandler());
         server.createContext("/filter", new FilterHandler());
+
+        // GA endpoints
+        GAHandler gaHandler = new GAHandler();
+
+        server.createContext("/ga/start", gaHandler);
+        server.createContext("/ga/step", gaHandler);
+        server.createContext("/ga/best", gaHandler);
 
         server.setExecutor(null);
         server.start();
@@ -100,6 +109,7 @@ public class BackendApplication {
                 e.printStackTrace();
             }
         }
+
     }
 
     static class FilterHandler implements HttpHandler {
@@ -179,6 +189,151 @@ public class BackendApplication {
             }
         }
     }
+
+    static class GAHandler implements HttpHandler{
+        private GeneticAlgorithm ga;
+
+        @Override
+        public synchronized void handle(HttpExchange exchange) throws IOException {
+
+            String path = exchange.getRequestURI().getPath();
+            String method = exchange.getRequestMethod();
+
+            try {
+                if (path.equals("/ga/start") && method.equals("POST")) {
+                    startGA(exchange);
+
+                } else if (path.equals("/ga/step") && method.equals("POST")) {
+                    stepGA(exchange);
+
+                } else if (path.equals("/ga/best") && method.equals("GET")) {
+                    getBest(exchange);
+
+                } else {
+                    sendResponse(exchange, 404, "Unknown GA endpoint or method");
+                }
+
+            } catch (IllegalArgumentException e) {
+                sendResponse(exchange, 400, e.getMessage());
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                sendResponse(exchange, 500, "GA operation failed");
+            }
+        }
+        // Start GA
+        private void startGA(HttpExchange exchange) throws IOException {
+
+            Map<String, String> params =
+                    Util.queryToMap(exchange.getRequestURI().getQuery());
+
+            int width = Integer.parseInt(params.getOrDefault("width", "100"));
+            int height = Integer.parseInt(params.getOrDefault("height", "100"));
+            int population = Integer.parseInt(params.getOrDefault("population", "100"));
+            int elite = Integer.parseInt(params.getOrDefault("elite", "10"));
+            int regeneration = Integer.parseInt(params.getOrDefault("regeneration", "10"));
+
+            if (width <= 0 || height <= 0 || width > 500 || height > 500) {
+                throw new IllegalArgumentException("Invalid image dimensions");
+            }
+
+            if (population < 4 || population > 1000 ||
+                    elite < 0 || regeneration < 0 ||
+                    elite + regeneration > population) {
+                throw new IllegalArgumentException("Invalid GA configuration");
+            }
+
+            GABuilder builder = new GABuilder();
+
+            builder.setImageWidth(width);
+            builder.setImageHeight(height);
+            builder.setPopulationSize(population);
+            builder.setElite(elite);
+            builder.setRegeneration(regeneration);
+
+            ga = builder.build();
+
+            byte[] response = "GA initialised".getBytes(StandardCharsets.UTF_8);
+
+            exchange.sendResponseHeaders(200, response.length);
+
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(response);
+            }
+        }
+        private void stepGA(HttpExchange exchange) throws IOException {
+
+            if (ga == null) {
+                sendResponse(exchange, 409, "Start the GA first");
+                return;
+            }
+
+            // Execute one generation
+            ga.gaStep();
+
+            // Retrieve the best individual from that generation
+            var best = ga.best.get(ga.best.size() - 1);
+
+            // Convert the image into JSON
+            String json = Util.arrayToJson(best.getImage().getRgb());
+
+            byte[] response = json.getBytes(StandardCharsets.UTF_8);
+
+            exchange.getResponseHeaders().set(
+                    "Content-Type", "application/json; charset=UTF-8"
+            );
+
+            exchange.sendResponseHeaders(200, response.length);
+
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(response);
+            }
+        }
+        private void sendResponse(HttpExchange exchange, int status, String message)
+                throws IOException {
+
+            byte[] response = message.getBytes(StandardCharsets.UTF_8);
+
+            exchange.getResponseHeaders().set(
+                    "Content-Type", "text/plain; charset=UTF-8"
+            );
+
+            exchange.sendResponseHeaders(status, response.length);
+
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(response);
+            }
+        }
+        private void getBest(HttpExchange exchange) throws IOException {
+
+            if (ga == null) {
+                sendResponse(exchange, 409, "Start the GA first");
+                return;
+            }
+
+            if (ga.best.isEmpty()) {
+                sendResponse(exchange, 409, "Run a GA step first");
+                return;
+            }
+
+            // Retrieve the best image from the most recent completed step
+            var best = ga.best.get(ga.best.size() - 1);
+
+            String json = Util.arrayToJson(best.getImage().getRgb());
+            byte[] response = json.getBytes(StandardCharsets.UTF_8);
+
+            exchange.getResponseHeaders().set(
+                    "Content-Type", "application/json; charset=UTF-8"
+            );
+
+            exchange.sendResponseHeaders(200, response.length);
+
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(response);
+            }
+        }
+    }
+
 
     private static String extractJsonValue(String json, String key) {
         String search = "\"" + key + "\"";

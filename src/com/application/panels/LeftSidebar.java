@@ -508,5 +508,9 @@ public class LeftSidebar extends JPanel {
             this.remote = false;
         }
     }
+    public boolean isRemote() {
+        return remote;
+    }
+
 
 }

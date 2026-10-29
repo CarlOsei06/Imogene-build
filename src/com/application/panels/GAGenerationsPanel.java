@@ -3,6 +3,8 @@ package com.application.panels;
 import com.utils.BitMapImage;
 import com.utils.GifExporter;
 import com.utils.ImageUtils;
+import com.API.GAConnector;
+import java.io.IOException;
 
 import javax.swing.*;
 import java.awt.*;
@@ -46,34 +48,74 @@ public class GAGenerationsPanel extends JPanel {
                 }
                 ImageScreen.halt = false;
                 btnRun.setEnabled(false);
+                btnSaveAsGif.setEnabled(false);
                 btnHalt.setEnabled(true);
                 btnReset.setEnabled(false);
                 btnApplySmoothing.setEnabled(false);
                 generationsRunning = generations;
                 com.GA.GeneticAlgorithm ga = ImageScreen.currentGA;
+                boolean remote = LeftSidebar.getInstance().isRemote();
                 new Thread(() -> {
                     status = "Running";
-                    updateStatusString();
-                    for(int i = 0; i < generations; i++) {
-                        if(ImageScreen.halt) break;
+                    SwingUtilities.invokeLater(() -> updateStatusString());
+
+                    for (int i = 0; i < generations; i++) {
+
+                        if (ImageScreen.halt) break;
+
                         currentGenerationNumber = i + 1;
-                        updateStatusString();
-                        ga.gaStep();
-                        if(ImageScreen.halt) break;
-                        //System.out.println("Step");
-                        SwingUtilities.invokeLater(() -> {
-                            if (!ImageScreen.halt && ImageScreen.currentGA == ga) {
-                                ImageScreen.setImage(ga.best.getLast().getImage());
+                        SwingUtilities.invokeLater(() -> updateStatusString());
+
+                        try {
+                            BitMapImage image;
+
+                            if (remote) {
+                                // Execute GA on backend
+                                image = GAConnector.requestStep();
+                            } else {
+                                // Execute GA locally
+                                ga.gaStep();
+                                image = ga.best.getLast().getImage();
                             }
-                        });
-                        //System.out.println("Thread painted");
+
+                            SwingUtilities.invokeLater(() -> {
+                                if (!ImageScreen.halt &&
+                                        (remote || ImageScreen.currentGA == ga)) {
+                                    ImageScreen.setImage(image);
+                                }
+                            });
+
+                        } catch (Exception ex) {
+                            ex.printStackTrace();
+                            ImageScreen.halt = true;
+
+                            SwingUtilities.invokeLater(() ->
+                                    JOptionPane.showMessageDialog(
+                                            GAGenerationsPanel.this,
+                                            "GA generation failed: " + ex.getMessage(),
+                                            "GA Error",
+                                            JOptionPane.ERROR_MESSAGE
+                                    )
+                            );
+
+                            break;
+                        }
                     }
-                    btnRun.setEnabled(true);
-                    btnHalt.setEnabled(false);
-                    btnReset.setEnabled(true);
-                    btnApplySmoothing.setEnabled(true);
-                    status = "Finished";
-                    updateStatusString();
+
+                    boolean halted = ImageScreen.halt;
+
+                    SwingUtilities.invokeLater(() -> {
+                        btnRun.setEnabled(true);
+                        btnHalt.setEnabled(false);
+                        btnReset.setEnabled(true);
+                        btnSaveAsGif.setEnabled(true);
+
+                        btnApplySmoothing.setEnabled(!remote);
+                        btnSaveAsGif.setEnabled(!remote);
+
+                        status = halted ? "Stopped" : "Finished";
+                        updateStatusString();
+                    });
                     //ga.finished = true; // TODO: no longer needed
                 }).start();
             }
@@ -104,6 +146,13 @@ public class GAGenerationsPanel extends JPanel {
         btnApplySmoothing.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                if (LeftSidebar.getInstance().isRemote()) {
+                    JOptionPane.showMessageDialog(
+                            GAGenerationsPanel.this,
+                            "This feature is not yet available in remote mode."
+                    );
+                    return;
+                }
                 Function<BitMapImage, BitMapImage> function = new Function<BitMapImage, BitMapImage>() {
                     @Override
                     public BitMapImage apply(BitMapImage image) {
@@ -120,6 +169,14 @@ public class GAGenerationsPanel extends JPanel {
         btnSaveAsGif.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                if (LeftSidebar.getInstance().isRemote()) {
+                    JOptionPane.showMessageDialog(
+                            GAGenerationsPanel.this,
+                            "This feature is not yet available in remote mode."
+                    );
+                    return;
+                }
+
                 GifExporter.saveAsGif(ImageScreen.currentGA.best);
             }
         });

@@ -15,6 +15,7 @@ import com.GA.selection.TournamentSelection;
 import com.application.Application;
 import com.utils.BitMapImage;
 import com.utils.ImageRW;
+import com.API.GAConnector;
 
 import javax.swing.*;
 import java.awt.*;
@@ -174,6 +175,52 @@ public class GAParametersPanel extends JPanel {
                 int populationSize = Integer.parseInt(txtPopulationSize.getText());
                 int elite = Integer.parseInt(txtElite.getText());
                 int regeneration = Integer.parseInt(txtReGeneration.getText());
+
+                //Initalise Remote GA
+                if (LeftSidebar.getInstance().isRemote()) {
+                    btnBeginGA.setEnabled(false);
+
+                    new SwingWorker<Void, Void>() {
+                        @Override
+                        protected Void doInBackground() throws Exception {
+                            GAConnector.requestStart(
+                                    ImageScreen.currentImageHeight,
+                                    ImageScreen.currentImageWidth,
+                                    populationSize,
+                                    elite,
+                                    regeneration
+                            );
+                            return null;
+                        }
+                        @Override
+                        protected void done() {
+                            btnBeginGA.setEnabled(true);
+
+                            try {
+                                get();
+
+                                // The GA is held by the backend, not the frontend
+                                ImageScreen.currentGA = null;
+
+                                RightSidebar.layout.show(
+                                        RightSidebar.getInstance(),
+                                        "GA Generations"
+                                );
+
+                            } catch (Exception ex) {
+                                JOptionPane.showMessageDialog(
+                                        GAParametersPanel.this,
+                                        "Unable to initialise remote GA: " + ex.getMessage(),
+                                        "GA Error",
+                                        JOptionPane.ERROR_MESSAGE
+                                );
+                            }
+                        }
+                    }.execute();
+
+                    return;
+                }
+
                 String generationFunctionOption = cmbGenerationFunction.getSelectedItem().toString();
                 String fitnessFunctionOption = cmbFitnessFunction.getSelectedItem().toString();
                 String selectionFunctionOption = cmbSelectionFunction.getSelectedItem().toString();
