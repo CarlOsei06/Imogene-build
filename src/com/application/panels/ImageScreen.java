@@ -8,7 +8,9 @@ import javax.swing.JSplitPane;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 
 public class ImageScreen extends JPanel {
 
@@ -28,8 +30,11 @@ public class ImageScreen extends JPanel {
     public static GeneticAlgorithm currentGA;
     public static boolean halt;
 
+    // Undo/redo history only for user edits
+    public static final int MAX_UNDO_HISTORY = 50; // TODO get moved to a config file
     private static final Deque<BitMapImage> undoHistory = new ArrayDeque<>();
     private static final Deque<BitMapImage> redoHistory = new ArrayDeque<>();
+    public static final List<Runnable> historyListeners = new ArrayList<>();
 
     // A single image screen is shared by the application.
     private static final ImageScreen instance = new ImageScreen();
@@ -43,8 +48,12 @@ public class ImageScreen extends JPanel {
         if (image == null) {
             return;
         }
+
         if (currentImage != null) {
             undoHistory.push(currentImage.copy());
+            while(undoHistory.size() > MAX_UNDO_HISTORY) {
+                undoHistory.removeLast();
+            }
         }
         currentImage = image.copy();
         currentImageHeight = currentImage.getHeight();
@@ -54,6 +63,13 @@ public class ImageScreen extends JPanel {
             drawingPanel.clearCanvas();
         }
         redoHistory.clear();
+        displayImage(image);
+    }
+
+    // Simple function to display/re-display an image
+    public static void displayImage(BitMapImage image) {
+        currentImage = image.copy();
+        updateCanvasDimensions();
         redraw();
     }
 
