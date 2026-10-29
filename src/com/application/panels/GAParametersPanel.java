@@ -176,6 +176,28 @@ public class GAParametersPanel extends JPanel {
                 int elite = Integer.parseInt(txtElite.getText());
                 int regeneration = Integer.parseInt(txtReGeneration.getText());
 
+                String generationType =
+                        cmbGenerationFunction.getSelectedItem().equals(GENERATION_FUNCTION_RANDOM_COLOUR)
+                                ? "randomColour" : "randomPixels";
+
+                String selectionType =
+                        cmbSelectionFunction.getSelectedItem().equals(SELECTION_FUNCTION_TOURNAMENT)
+                                ? "tournament" : "rouletteWheel";
+
+                String crossoverType = switch (cmbCrossoverFunction.getSelectedItem().toString()) {
+                    case CROSSOVER_FUNCTION_PIXELWISE_RGB -> "pixelwiseRGB";
+                    case CROSSOVER_FUNCTION_PIXELWISE_HSL -> "pixelwiseHSL";
+                    case CROSSOVER_FUNCTION_PIXELWISE_STRONG -> "strong";
+                    default -> throw new IllegalArgumentException("Unknown crossover function");
+                };
+
+                String mutationType = switch (cmbMutationFunction.getSelectedItem().toString()) {
+                    case MUTATION_FUNCTION_RANDOM_PIXELS_RANDOMIZATION -> "randomPixels";
+                    case MUTATION_FUNCTION_RANDOM_PIXELS_ADJUSTMENT -> "pixelAdjustments";
+                    case MUTATION_FUNCTION_STRONG -> "strong";
+                    default -> throw new IllegalArgumentException("Unknown mutation function");
+                };
+
                 //Initalise Remote GA
                 if (LeftSidebar.getInstance().isRemote()) {
                     btnBeginGA.setEnabled(false);
@@ -188,10 +210,15 @@ public class GAParametersPanel extends JPanel {
                                     ImageScreen.currentImageWidth,
                                     populationSize,
                                     elite,
-                                    regeneration
+                                    regeneration,
+                                    generationType,
+                                    selectionType,
+                                    crossoverType,
+                                    mutationType
                             );
                             return null;
                         }
+
                         @Override
                         protected void done() {
                             btnBeginGA.setEnabled(true);
@@ -220,7 +247,6 @@ public class GAParametersPanel extends JPanel {
 
                     return;
                 }
-
                 String generationFunctionOption = cmbGenerationFunction.getSelectedItem().toString();
                 String fitnessFunctionOption = cmbFitnessFunction.getSelectedItem().toString();
                 String selectionFunctionOption = cmbSelectionFunction.getSelectedItem().toString();

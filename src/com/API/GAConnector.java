@@ -14,7 +14,11 @@ public class GAConnector {
     // Initialise the GA on the backend
     public static void requestStart(int height, int width,
                                     int population, int elite,
-                                    int regeneration) throws IOException {
+                                    int regeneration,
+                                    String generationFunction,
+                                    String selectionFunction,
+                                    String crossoverFunction,
+                                    String mutationFunction) throws IOException {
 
         String remote = ConnectionScreen.getInstance().getRemote();
 
@@ -23,7 +27,11 @@ public class GAConnector {
                 + "&width=" + width
                 + "&population=" + population
                 + "&elite=" + elite
-                + "&regeneration=" + regeneration;
+                + "&regeneration=" + regeneration
+                + "&generationFunction=" + generationFunction
+                + "&selectionFunction=" + selectionFunction
+                + "&crossoverFunction=" + crossoverFunction
+                + "&mutationFunction=" + mutationFunction;
 
         HttpURLConnection conn =
                 (HttpURLConnection) new URL(endpoint).openConnection();

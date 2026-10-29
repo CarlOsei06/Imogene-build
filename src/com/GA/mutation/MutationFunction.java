@@ -77,39 +77,55 @@ public abstract class MutationFunction {
      * @param image Image to be mutated
      * @return The mutated image
      */
+
     public final IndividualImage mutate(IndividualImage image) {
 
-        // Apply random mutation probability. If it fail, just return a copy of the original.
-        if(Util.rng.nextDouble() < mutationProbability)
+        // Check whether mutation should occur
+        if (Util.rng.nextDouble() >= mutationProbability) {
             return image.copy();
+        }
 
-        // Calculate the fitness of the original image
-        double originalFitness = fitnessFunction.fitness(image); // TODO: no need to recalculate fitness here if the image is already evaluated
-
-        // Create a mutated version
+        // Perform the mutation
         IndividualImage bestCandidate = mutationAttempt(image);
+
+        // No fitness evaluation needed for standard mutations
+        if (!greedy && !doNoHarm) {
+            return bestCandidate;
+        }
+
+        if (fitnessFunction == null) {
+            throw new IllegalStateException(
+                    "Fitness function required for greedy or no-harm mutation"
+            );
+        }
+
         double bestFitness = fitnessFunction.fitness(bestCandidate);
 
-        // If greedy option is enabled, continue making mutations and store the fittest one
-        if(greedy) {
-            for(int i = 1; i < attempts; i++) {
+        // Try multiple mutations and keep the fittest
+        if (greedy) {
+            for (int i = 1; i < attempts; i++) {
                 IndividualImage candidate = mutationAttempt(image);
                 double fitness = fitnessFunction.fitness(candidate);
-                if(fitness > bestFitness) {
+
+                if (fitness > bestFitness) {
                     bestFitness = fitness;
                     bestCandidate = candidate;
                 }
             }
         }
 
-        // If do no harm option is enabled and the mutated image is worse than the original, just return the original
-        if(doNoHarm)
-            if(originalFitness > bestFitness)
-                return image.copy();
+        // Reject mutations that decrease fitness
+        if (doNoHarm) {
+            double originalFitness = fitnessFunction.fitness(image);
 
-        // Return the mutated image
+            if (originalFitness > bestFitness) {
+                return image.copy();
+            }
+        }
+
         return bestCandidate;
     }
+
 
     /**
      * The method that performs mutation on an image, does not need to check for mutation probability

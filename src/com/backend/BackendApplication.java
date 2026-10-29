@@ -10,6 +10,13 @@ import com.utils.BitMapImage;
 import com.utils.ImageUtils;
 import com.utils.Util;
 import com.application.GABuilder;
+import com.GA.generation.RandomBitmapGeneration;
+import com.GA.selection.RouletteWheelSelection;
+import com.GA.selection.TournamentSelection;
+import com.GA.crossover.*;
+import com.GA.mutation.*;
+import com.GA.fitness.*;
+import com.GA.fitness.adjustment.NormalisationAdjustment;
 
 import java.awt.*;
 import java.io.IOException;
@@ -233,6 +240,19 @@ public class BackendApplication {
             int elite = Integer.parseInt(params.getOrDefault("elite", "10"));
             int regeneration = Integer.parseInt(params.getOrDefault("regeneration", "10"));
 
+            String generationType =
+                    params.getOrDefault("generationFunction", "randomPixels");
+
+            String selectionType =
+                    params.getOrDefault("selectionFunction", "rouletteWheel");
+
+
+            String crossoverType =
+                    params.getOrDefault("crossoverFunction", "pixelwiseRGB");
+
+            String mutationType =
+                    params.getOrDefault("mutationFunction", "randomPixels");
+
             if (width <= 0 || height <= 0 || width > 500 || height > 500) {
                 throw new IllegalArgumentException("Invalid image dimensions");
             }
@@ -250,8 +270,123 @@ public class BackendApplication {
             builder.setPopulationSize(population);
             builder.setElite(elite);
             builder.setRegeneration(regeneration);
+            FitnessFunction fitnessFunction = new CheckerboardFitness();
 
+            builder.setFitnessFunction(fitnessFunction);
+            builder.setFitnessAdjustment(new NormalisationAdjustment());
+
+            // Generation function
+            switch (generationType) {
+                case "randomPixels":
+                    builder.setGenerationFunction(new RandomBitmapGeneration());
+                    break;
+
+                case "randomColour":
+                    builder.setGenerationFunction(new RandomColorGeneration());
+                    break;
+
+                default:
+                    throw new IllegalArgumentException("Unknown generation function");
+            }
+
+            // Selection function
+            switch (selectionType) {
+                case "rouletteWheel":
+                    RouletteWheelSelection roulette = new RouletteWheelSelection();
+                    roulette.makeRanked();
+                    builder.setSelectionFunction(roulette);
+                    break;
+
+                case "tournament":
+                    builder.setSelectionFunction(new TournamentSelection(5));
+                    break;
+
+                default:
+                    throw new IllegalArgumentException("Unknown selection function");
+            }
+            // Crossover Function
+            switch (crossoverType) {
+
+                case "pixelwiseRGB":
+                    builder.setCrossoverFunction(new PixelwiseRGBCrossover());
+                    break;
+
+                case "pixelwiseHSL":
+                    builder.setCrossoverFunction(new PixelwiseHSLCrossover());
+                    break;
+
+                case "strong":
+                    PixelwiseRGBCrossover rgb = new PixelwiseRGBCrossover();
+                    rgb.makeWeighted();
+                    rgb.makeGreedy(3, fitnessFunction);
+
+                    BlendCrossover blend = new BlendCrossover();
+                    blend.makeWeighted();
+
+                    EnsembleCrossoverFunction strong = new EnsembleCrossoverFunction();
+                    strong.addFunction(rgb, 1.0);
+                    strong.addFunction(blend, 0.01);
+
+                    builder.setCrossoverFunction(strong);
+                    break;
+
+                default:
+                    throw new IllegalArgumentException("Unknown crossover function");
+            }
+
+            // Mutation Functions
+            switch (mutationType) {
+
+                case "randomPixels":
+                    builder.setMutationFunction(
+                            new RandomPixelsMutation(height, width)
+                    );
+                    break;
+
+                case "pixelAdjustments":
+                    builder.setMutationFunction(
+                            new RandomPixelAdjustmentsMutation(0.3, 0.1, 5)
+                    );
+                    break;
+
+                case "strong":
+                    EnsembleMutation strong = new EnsembleMutation(1.0);
+
+                    MutationFunction mutation1 =
+                            new RandomPixelAdjustmentsMutation(1.0, 0.1, 3);
+
+                    MutationFunction mutation2 = new SmoothMutation(1.0);
+
+                    MutationFunction mutation3 =
+                            new RandomPixelsMutation(1.0, 0.1);
+
+                    mutation1.makeGreedy(5, fitnessFunction);
+                    mutation1.makeNoHarm(fitnessFunction);
+
+                    mutation2.makeNoHarm(fitnessFunction);
+
+                    mutation3.makeGreedy(5, fitnessFunction);
+                    mutation3.makeNoHarm(fitnessFunction);
+
+                    strong.addFunction(mutation1, 1.0);
+                    strong.addFunction(mutation2, 1.0);
+                    strong.addFunction(mutation3, 1.0);
+
+                    strong.makeNoHarm(fitnessFunction);
+
+                    builder.setMutationFunction(strong);
+                    break;
+
+                default:
+                    throw new IllegalArgumentException("Unknown mutation function");
+            }
             ga = builder.build();
+
+            //Test Logging
+            System.out.println("Generation: " + generationType);
+            System.out.println("Selection: " + selectionType);
+            System.out.println("Crossover: " + crossoverType);
+            System.out.println("Mutation: " + mutationType);
 
             byte[] response = "GA initialised".getBytes(StandardCharsets.UTF_8);
 
