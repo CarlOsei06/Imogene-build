@@ -431,11 +431,14 @@ public class LeftSidebar extends JPanel {
 
         JTextField widthField = new JTextField(String.valueOf(ImageScreen.currentImage.getWidth()), 8);
         JTextField heightField = new JTextField(String.valueOf(ImageScreen.currentImage.getHeight()), 8);
-        JPanel fields = new JPanel(new GridLayout(2, 2, 5, 5));
+        JTextField scaleField = new JTextField(String.valueOf(ImageScreen.UPSCALE_FACTOR), 8);
+        JPanel fields = new JPanel(new GridLayout(3, 2, 5, 5));
         fields.add(new JLabel("Width:"));
         fields.add(widthField);
         fields.add(new JLabel("Height:"));
         fields.add(heightField);
+        fields.add(new JLabel("Scale factor:"));
+        fields.add(scaleField);
 
         int result = JOptionPane.showConfirmDialog(
                 this, fields, "Resize Image", JOptionPane.OK_CANCEL_OPTION,
@@ -446,19 +449,21 @@ public class LeftSidebar extends JPanel {
 
         final int width;
         final int height;
+        final int scale;
         try {
             width = Integer.parseInt(widthField.getText().trim());
             height = Integer.parseInt(heightField.getText().trim());
-            if (width <= 0 || height <= 0) {
+            scale = Integer.parseInt(scaleField.getText().trim());
+            if (width <= 0 || height <= 0 || scale <= 0) {
                 throw new NumberFormatException();
             }
         } catch (NumberFormatException ex) {
-            showResizeError("Width and height must be positive whole numbers.");
+            showResizeError("Width, height, and scale factor must be positive whole numbers.");
             return;
         }
 
         try {
-            ImageScreen.resizeCurrentImage(width, height);
+            ImageScreen.resizeCurrentImage(width, height, scale);
         } catch (IllegalArgumentException | IllegalStateException ex) {
             showResizeError(ex.getMessage());
         }

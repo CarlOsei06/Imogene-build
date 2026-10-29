@@ -19,7 +19,7 @@ public class ImageScreen extends JPanel {
 
     // Image display settings. Upscaling makes the small bitmap easier to view.
     public static final boolean UPSCALE = true;
-    public static final int UPSCALE_FACTOR = 6;
+    public static int UPSCALE_FACTOR = 6;
 
     // Default dimensions used when creating and painting the image.
     public static int currentImageHeight = 100;
@@ -79,16 +79,43 @@ public class ImageScreen extends JPanel {
      * resized.
      */
     public static void resizeCurrentImage(int width, int height) {
+        resizeCurrentImage(width, height, UPSCALE_FACTOR);
+    }
+
+    /**
+     * Resize the displayed image and update the canvas scale factor together.
+     */
+    public static void resizeCurrentImage(int width, int height, int upscaleFactor) {
         if (currentImage == null) {
             throw new IllegalStateException("There is no image to resize");
         }
         if (width <= 0 || height <= 0) {
             throw new IllegalArgumentException("Image dimensions must be greater than zero");
         }
+        if (upscaleFactor <= 0) {
+            throw new IllegalArgumentException("Upscale factor must be greater than zero");
+        }
         if (currentGA != null) {
             throw new IllegalStateException("Reset the genetic algorithm before resizing the image");
         }
+
+        UPSCALE_FACTOR = upscaleFactor;
         setImage(com.utils.ImageUtils.resize(currentImage, height, width));
+    }
+
+    /**
+     * Change only the display scale without changing the logical image dimensions.
+     */
+    public static void setUpscaleFactor(int upscaleFactor) {
+        if (upscaleFactor <= 0) {
+            throw new IllegalArgumentException("Upscale factor must be greater than zero");
+        }
+
+        UPSCALE_FACTOR = upscaleFactor;
+        if (currentImage != null) {
+            updateCanvasDimensions();
+            redraw();
+        }
     }
 
     // Restore the previous image state and preserve the current state for redo.
