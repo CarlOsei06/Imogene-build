@@ -43,6 +43,7 @@ public class BackendApplication {
         server.createContext("/ga/start", gaHandler);
         server.createContext("/ga/step", gaHandler);
         server.createContext("/ga/best", gaHandler);
+        server.createContext("/ga/smooth", gaHandler);
 
         server.setExecutor(null);
         server.start();
@@ -216,9 +217,13 @@ public class BackendApplication {
                 } else if (path.equals("/ga/best") && method.equals("GET")) {
                     getBest(exchange);
 
-                } else {
+                } else if (path.equals("/ga/smooth") && method.equals("POST")) {
+                    smoothGA(exchange);
+
+                }else {
                     sendResponse(exchange, 404, "Unknown GA endpoint or method");
                 }
+
 
             } catch (IllegalArgumentException e) {
                 sendResponse(exchange, 400, e.getMessage());
@@ -228,6 +233,44 @@ public class BackendApplication {
                 sendResponse(exchange, 500, "GA operation failed");
             }
         }
+        //Smooth
+
+        private void smoothGA(HttpExchange exchange) throws IOException {
+
+            if (ga == null || ga.best.isEmpty()) {
+                sendResponse(exchange, 409, "Run the GA first");
+                return;
+            }
+
+            // Apply smoothing to all individuals in the current population
+            ga.applyToAll(image ->
+                    ImageUtils.smoothFilter(image, 0.8, 0.025)
+            );
+
+            // Find the best individual in the smoothed population
+            var best = ga.population[0];
+
+            for (int i = 1; i < ga.population.length; i++) {
+                if (ga.population[i].getFitness() > best.getFitness()) {
+                    best = ga.population[i];
+                }
+            }
+
+            // Return the newly smoothed image
+            String json = Util.arrayToJson(best.getImage().getRgb());
+            byte[] response = json.getBytes(StandardCharsets.UTF_8);
+
+            exchange.getResponseHeaders().set(
+                    "Content-Type", "application/json; charset=UTF-8"
+            );
+
+            exchange.sendResponseHeaders(200, response.length);
+
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(response);
+            }
+        }
+
         // Start GA
         private void startGA(HttpExchange exchange) throws IOException {
 
@@ -253,6 +296,9 @@ public class BackendApplication {
             String mutationType =
                     params.getOrDefault("mutationFunction", "randomPixels");
 
+            String fitnessType =
+                    params.getOrDefault("fitnessFunction", "checkerboard");
+
             if (width <= 0 || height <= 0 || width > 500 || height > 500) {
                 throw new IllegalArgumentException("Invalid image dimensions");
             }
@@ -263,6 +309,31 @@ public class BackendApplication {
                 throw new IllegalArgumentException("Invalid GA configuration");
             }
 
+            BitMapImage targetImage = null;
+
+            if (!fitnessType.equals("checkerboard")) {
+
+                String body = new String(
+                        exchange.getRequestBody().readAllBytes(),
+                        StandardCharsets.UTF_8
+                );
+
+                if (body.isBlank()) {
+                    throw new IllegalArgumentException("Target image is required");
+                }
+
+                int[][][] rgb = Util.parse3DArray(body);
+
+                targetImage = new BitMapImage(rgb);
+
+                if (targetImage.getWidth() != width ||
+                        targetImage.getHeight() != height) {
+                    throw new IllegalArgumentException(
+                            "Target image dimensions do not match GA dimensions"
+                    );
+                }
+            }
+
             GABuilder builder = new GABuilder();
 
             builder.setImageWidth(width);
@@ -270,7 +341,66 @@ public class BackendApplication {
             builder.setPopulationSize(population);
             builder.setElite(elite);
             builder.setRegeneration(regeneration);
-            FitnessFunction fitnessFunction = new CheckerboardFitness();
+
+
+            FitnessFunction fitnessFunction;
+
+            switch (fitnessType) {
+
+                case "checkerboard":
+                    fitnessFunction = new CheckerboardFitness();
+                    break;
+
+                case "simple":
+                    fitnessFunction = new ImageLikenessFitness(
+                            targetImage, height, width, false
+                    );
+                    break;
+
+                case "hue":
+                    fitnessFunction = new HueLikenessFitness(
+                            targetImage, height, width
+                    );
+                    break;
+
+                case "lightness":
+                    fitnessFunction = new LightnessLikenessFitness(
+                            targetImage, height, width
+                    );
+                    break;
+
+                case "strong":
+                    EnsembleFitnessFunction strong =
+                            new EnsembleFitnessFunction();
+
+                    strong.addFunction(
+                            new HueLikenessFitness(targetImage, height, width),
+                            0.5
+                    );
+
+                    strong.addFunction(
+                            new LightnessLikenessFitness(targetImage, height, width),
+                            0.5
+                    );
+
+                    strong.addFunction(
+                            new ImageLikenessFitness(targetImage, height, width, true),
+                            1.5
+                    );
+
+                    strong.addFunction(
+                            new ImageLikenessFitness(targetImage, height, width, false),
+                            1.5
+                    );
+
+                    strong.makeNormalised(height, width);
+
+                    fitnessFunction = strong;
+                    break;
+
+                default:
+                    throw new IllegalArgumentException("Unknown fitness function");
+            }
 
             builder.setFitnessFunction(fitnessFunction);
             builder.setFitnessAdjustment(new NormalisationAdjustment());
@@ -387,6 +517,7 @@ public class BackendApplication {
             System.out.println("Selection: " + selectionType);
             System.out.println("Crossover: " + crossoverType);
             System.out.println("Mutation: " + mutationType);
+            System.out.println("Fitness: " + fitnessType);
 
             byte[] response = "GA initialised".getBytes(StandardCharsets.UTF_8);
 

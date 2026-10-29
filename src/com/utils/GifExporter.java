@@ -16,6 +16,13 @@ public class GifExporter {
     }
 
     public static void saveAsGif(Iterable<IndividualImage> images, int scale) {
+        try {
+            java.nio.file.Files.createDirectories(
+                    java.nio.file.Path.of("out")
+            );
+        } catch (IOException e) {
+            throw new RuntimeException("Unable to create output directory", e);
+        }
         if (images == null || scale <= 0) {
             throw new IllegalArgumentException("Images and export scale must be valid");
         }

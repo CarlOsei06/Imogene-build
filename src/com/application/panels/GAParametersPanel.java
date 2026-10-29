@@ -198,13 +198,38 @@ public class GAParametersPanel extends JPanel {
                     default -> throw new IllegalArgumentException("Unknown mutation function");
                 };
 
+                String fitnessType = switch (
+                        cmbFitnessFunction.getSelectedItem().toString()
+                        ) {
+                    case FITNESS_FUNCTION_CHECKERBOARD -> "checkerboard";
+                    case FITNESS_FUNCTION_IMAGE_LIKENESS_SIMPLE -> "simple";
+                    case FITNESS_FUNCTION_IMAGE_LIKENESS_STRONG -> "strong";
+                    case FITNESS_FUNCTION_IMAGE_LIKENESS_HUE -> "hue";
+                    case FITNESS_FUNCTION_IMAGE_LIKENESS_LIGHTNESS -> "lightness";
+                    default -> throw new IllegalArgumentException(
+                            "Unknown fitness function"
+                    );
+                };
+
                 //Initalise Remote GA
                 if (LeftSidebar.getInstance().isRemote()) {
                     btnBeginGA.setEnabled(false);
 
+                    String targetImagePath = txtFitnessFunctionImagePath.getText();
+
                     new SwingWorker<Void, Void>() {
                         @Override
                         protected Void doInBackground() throws Exception {
+                            BitMapImage targetImage = null;
+
+                            if (!fitnessType.equals("checkerboard")) {
+                                targetImage = ImageRW.readImage(
+                                        targetImagePath,
+                                        ImageScreen.currentImageHeight,
+                                        ImageScreen.currentImageWidth
+                                );
+                            }
+
                             GAConnector.requestStart(
                                     ImageScreen.currentImageHeight,
                                     ImageScreen.currentImageWidth,
@@ -214,7 +239,9 @@ public class GAParametersPanel extends JPanel {
                                     generationType,
                                     selectionType,
                                     crossoverType,
-                                    mutationType
+                                    mutationType,
+                                    fitnessType,
+                                    targetImage
                             );
                             return null;
                         }
@@ -225,6 +252,7 @@ public class GAParametersPanel extends JPanel {
 
                             try {
                                 get();
+                                GAGenerationsPanel.getInstance().clearRemoteHistory();
 
                                 // The GA is held by the backend, not the frontend
                                 ImageScreen.currentGA = null;
