@@ -5,6 +5,9 @@ import com.utils.GifExporter;
 import com.utils.ImageUtils;
 import com.API.GAConnector;
 import java.io.IOException;
+import com.GA.IndividualImage;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.*;
 import java.awt.*;
@@ -26,6 +29,12 @@ public class GAGenerationsPanel extends JPanel {
         return instance;
     }
 
+    private final List<IndividualImage> remoteBestImages = new ArrayList<>();
+
+    public void clearRemoteHistory() {
+        remoteBestImages.clear();
+    }
+
     private GAGenerationsPanel() {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         JLabel lblGenerations = new JLabel("Generations");
@@ -35,6 +44,7 @@ public class GAGenerationsPanel extends JPanel {
         JButton btnReset = new JButton("Reset");
         JButton btnApplySmoothing = new JButton("Apply Smoothing");
         JButton btnSaveAsGif = new JButton("Save as GIF");
+        btnSaveAsGif.setEnabled(false);
         btnRun.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -72,8 +82,11 @@ public class GAGenerationsPanel extends JPanel {
                             if (remote) {
                                 // Execute GA on backend
                                 image = GAConnector.requestStep();
+
+                                // Save the returned image for GIF export
+                                remoteBestImages.add(new IndividualImage(image));
+
                             } else {
-                                // Execute GA locally
                                 ga.gaStep();
                                 image = ga.best.getLast().getImage();
                             }
@@ -110,8 +123,10 @@ public class GAGenerationsPanel extends JPanel {
                         btnReset.setEnabled(true);
                         btnSaveAsGif.setEnabled(true);
 
-                        btnApplySmoothing.setEnabled(!remote);
-                        btnSaveAsGif.setEnabled(!remote);
+                        btnApplySmoothing.setEnabled(true);
+                        btnSaveAsGif.setEnabled(
+                                remote ? !remoteBestImages.isEmpty() : !ga.best.isEmpty()
+                        );
 
                         status = halted ? "Stopped" : "Finished";
                         updateStatusString();
@@ -137,6 +152,8 @@ public class GAGenerationsPanel extends JPanel {
         btnReset.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                remoteBestImages.clear();
+                btnSaveAsGif.setEnabled(false);
                 ImageScreen.halt = true;
                 ImageScreen.currentGA = null;
                 RightSidebar.layout.show(RightSidebar.getInstance(), "GA Params");
@@ -147,10 +164,33 @@ public class GAGenerationsPanel extends JPanel {
             @Override
             public void actionPerformed(ActionEvent e) {
                 if (LeftSidebar.getInstance().isRemote()) {
-                    JOptionPane.showMessageDialog(
-                            GAGenerationsPanel.this,
-                            "This feature is not yet available in remote mode."
-                    );
+
+                    btnApplySmoothing.setEnabled(false);
+
+                    new SwingWorker<BitMapImage, Void>() {
+
+                        @Override
+                        protected BitMapImage doInBackground() throws Exception {
+                            return GAConnector.requestSmooth();
+                        }
+
+                        @Override
+                        protected void done() {
+                            btnApplySmoothing.setEnabled(true);
+
+                            try {
+                                ImageScreen.setImage(get());
+                            } catch (Exception ex) {
+                                JOptionPane.showMessageDialog(
+                                        GAGenerationsPanel.this,
+                                        "Remote smoothing failed: " + ex.getMessage(),
+                                        "GA Error",
+                                        JOptionPane.ERROR_MESSAGE
+                                );
+                            }
+                        }
+                    }.execute();
+
                     return;
                 }
                 Function<BitMapImage, BitMapImage> function = new Function<BitMapImage, BitMapImage>() {
@@ -166,20 +206,47 @@ public class GAGenerationsPanel extends JPanel {
             }
         });
 
+
         btnSaveAsGif.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (LeftSidebar.getInstance().isRemote()) {
+
+                try {
+                    if (LeftSidebar.getInstance().isRemote()) {
+
+                        if (remoteBestImages.isEmpty()) {
+                            JOptionPane.showMessageDialog(
+                                    GAGenerationsPanel.this,
+                                    "No generated images available to export."
+                            );
+                            return;
+                        }
+
+                        // Export the images received from the backend
+                        GifExporter.saveAsGif(remoteBestImages);
+
+                    } else {
+
+                        // Existing local functionality
+                        GifExporter.saveAsGif(ImageScreen.currentGA.best);
+                    }
+
                     JOptionPane.showMessageDialog(
                             GAGenerationsPanel.this,
-                            "This feature is not yet available in remote mode."
+                            "GIF exported successfully!"
                     );
-                    return;
-                }
 
-                GifExporter.saveAsGif(ImageScreen.currentGA.best);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(
+                            GAGenerationsPanel.this,
+                            "GIF export failed: " + ex.getMessage(),
+                            "Export Error",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+                }
             }
         });
+
 
         statusLabel = new JLabel("GA has been initialised");
 
