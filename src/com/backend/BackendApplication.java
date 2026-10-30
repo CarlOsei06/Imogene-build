@@ -198,7 +198,7 @@ public class BackendApplication {
         }
     }
 
-    static class GAHandler implements HttpHandler{
+    public static class GAHandler implements HttpHandler{
         private GeneticAlgorithm ga;
 
         @Override

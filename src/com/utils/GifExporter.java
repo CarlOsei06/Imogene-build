@@ -26,8 +26,11 @@ public class GifExporter {
         if (images == null || scale <= 0) {
             throw new IllegalArgumentException("Images and export scale must be valid");
         }
-        try (ImageOutputStream output =
-                     new FileImageOutputStream(new File("out/" + System.currentTimeMillis() + ".gif"))) {
+        try {
+            ImageOutputStream output = new FileImageOutputStream(
+                    new File("out/" + System.currentTimeMillis() + ".gif")
+            );
+
             Converter writer = new Converter(
                     output,
                     BufferedImage.TYPE_INT_RGB,
@@ -37,14 +40,21 @@ public class GifExporter {
 
             for (IndividualImage frame : images) {
                 if (frame == null || frame.getImage() == null) {
-                    throw new IllegalArgumentException("GIF frames must contain images");
+                    throw new IllegalArgumentException(
+                            "GIF frames must contain images"
+                    );
                 }
-                writer.writeToSequence(ImageRW.toBufferedImage(frame.getImage(), scale));
+
+                writer.writeToSequence(
+                        ImageRW.toBufferedImage(frame.getImage(), scale)
+                );
             }
 
             writer.close();
+
         } catch (IOException e) {
-            throw new RuntimeException("Unable to save GIF", e);
+            e.printStackTrace();
+            throw new RuntimeException("Unable to save GIF: " + e.getMessage(), e);
         }
     }
 }
