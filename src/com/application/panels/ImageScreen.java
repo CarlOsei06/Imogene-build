@@ -55,15 +55,23 @@ public class ImageScreen extends JPanel {
                 undoHistory.removeLast();
             }
         }
-        currentImage = image.copy();
-        currentImageHeight = currentImage.getHeight();
-        currentImageWidth = currentImage.getWidth();
-        if (drawingPanel != null) {
-            drawingPanel.resizeCanvas(currentImageWidth, currentImageHeight);
-            drawingPanel.clearCanvas();
-        }
+
         redoHistory.clear();
         displayImage(image);
+    }
+
+    public static void showGAGeneration(BitMapImage image) {
+        if (image == null) {
+            return;
+        }
+        clearHistory();
+        displayImage(image);
+    }
+
+    public static void clearHistory() {
+        undoHistory.clear();
+        redoHistory.clear();
+        notifyHistoryListeners();
     }
 
     // Simple function to display/re-display an image
@@ -71,6 +79,24 @@ public class ImageScreen extends JPanel {
         currentImage = image.copy();
         updateCanvasDimensions();
         redraw();
+    }
+
+    public static void addHistoryListener(Runnable listener) {
+        historyListeners.add(listener);
+    }
+
+    private static void notifyHistoryListeners() {
+        for (Runnable listener : historyListeners) {
+            listener.run();
+        }
+    }
+
+    public static boolean canUndo() {
+        return currentImage != null && !undoHistory.isEmpty();
+    }
+
+    public static boolean canRedo() {
+        return currentImage != null && !redoHistory.isEmpty();
     }
 
     /**
@@ -120,21 +146,17 @@ public class ImageScreen extends JPanel {
 
     // Restore the previous image state and preserve the current state for redo.
     public static void undo() {
-        if (currentImage != null && !undoHistory.isEmpty()) {
+        if(canUndo()) {
             redoHistory.push(currentImage.copy());
-            currentImage = undoHistory.pop();
-            updateCanvasDimensions();
-            redraw();
+            displayImage(undoHistory.pop());
         }
     }
 
     // Reapply an image state that was previously undone.
     public static void redo() {
-        if (currentImage != null && !redoHistory.isEmpty()) {
+        if(canRedo()) {
             undoHistory.push(currentImage.copy());
-            currentImage = redoHistory.pop();
-            updateCanvasDimensions();
-            redraw();
+            displayImage(redoHistory.pop());
         }
     }
 

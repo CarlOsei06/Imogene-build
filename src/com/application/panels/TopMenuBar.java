@@ -22,13 +22,14 @@ public class TopMenuBar extends JMenuBar {
 
         // Two tabs File and Edit
         JMenu fileMenu = new JMenu("File");
-        // TODO move undo/redo functionality into Edit tab
         JMenu editMenu = new JMenu("Edit");
 
         fileMenu.setMnemonic(KeyEvent.VK_F);
+        editMenu.setMnemonic(KeyEvent.VK_E);
 
         int shortcutKeyMask = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
 
+        // FILE
         JMenuItem loadItem = new JMenuItem("Load Image");
         JMenuItem saveItem = new JMenuItem("Save Image");
 
@@ -41,7 +42,21 @@ public class TopMenuBar extends JMenuBar {
         fileMenu.add(loadItem);
         fileMenu.add(saveItem);
 
+        // EDIT
+        JMenuItem undoItem = new JMenuItem("Undo");
+        JMenuItem redoItem = new JMenuItem("Redo");
+
+        undoItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Z, shortcutKeyMask));
+        undoItem.addActionListener(e -> ImageScreen.undo());
+
+        redoItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Y, shortcutKeyMask));
+        redoItem.addActionListener(e -> ImageScreen.redo());
+
+        editMenu.add(undoItem);
+        editMenu.add(redoItem);
+
         add(fileMenu);
+        add(editMenu);
 
         setVisible(false);
     }

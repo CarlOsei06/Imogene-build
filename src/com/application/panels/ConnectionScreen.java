@@ -28,6 +28,7 @@ public class ConnectionScreen extends JPanel {
                 LeftSidebar.getInstance().setRemote(true);
                 //RightSidebar.getInstance().setRemote(true);
                 ApplicationWindow.layout.show(ApplicationWindow.cards, "Image");
+                TopMenuBar.getInstance().setVisible(true);
             }
         });
 

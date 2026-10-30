@@ -40,19 +40,12 @@ public class LeftSidebar extends JPanel {
     private final JButton btnSaturationOntoLightness;
     private final JButton btnLightnessOntoHue;
 
-    private final JButton undoButton;
-    private final JButton redoButton;
     private final JButton resizeImage;
 
     public LeftSidebar() {
         super();
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-
-        undoButton = new JButton("Undo");
-        undoButton.addActionListener(e -> ImageScreen.undo());
-        redoButton = new JButton("Redo");
-        redoButton.addActionListener(e -> ImageScreen.redo());
 
         resizeImage = new JButton("Resize Image");
         resizeImage.addActionListener(e -> showResizeDialog());
@@ -336,8 +329,6 @@ public class LeftSidebar extends JPanel {
         });
 
         // Generation section
-        add(undoButton);
-        add(redoButton);
         add(resizeImage);
         add(Box.createVerticalStrut(10));
         add(new JSeparator(SwingConstants.HORIZONTAL));
@@ -376,8 +367,6 @@ public class LeftSidebar extends JPanel {
 
         // Center all buttons and labels of the left sidebar
         lblGeneration.setAlignmentX(Component.CENTER_ALIGNMENT);
-        undoButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        redoButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         resizeImage.setAlignmentX(Component.CENTER_ALIGNMENT);
         generateRandom.setAlignmentX(Component.CENTER_ALIGNMENT);
         generateColour.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -401,8 +390,6 @@ public class LeftSidebar extends JPanel {
 
         // Set all button widths to full width of the left sidebar
         generateRandom.setMaximumSize(new Dimension(Integer.MAX_VALUE, generateRandom.getPreferredSize().height));
-        undoButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, undoButton.getPreferredSize().height));
-        redoButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, redoButton.getPreferredSize().height));
         resizeImage.setMaximumSize(new Dimension(Integer.MAX_VALUE, resizeImage.getPreferredSize().height));
         generateColour.setMaximumSize(new Dimension(Integer.MAX_VALUE, generateColour.getPreferredSize().height));
         filterGrayscale.setMaximumSize(new Dimension(Integer.MAX_VALUE, filterGrayscale.getPreferredSize().height));
