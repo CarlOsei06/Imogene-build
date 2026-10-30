@@ -94,7 +94,7 @@ public class GAGenerationsPanel extends JPanel {
                             SwingUtilities.invokeLater(() -> {
                                 if (!ImageScreen.halt &&
                                         (remote || ImageScreen.currentGA == ga)) {
-                                    ImageScreen.setImage(image);
+                                    ImageScreen.showGAGeneration(image);
                                 }
                             });
 
@@ -179,7 +179,7 @@ public class GAGenerationsPanel extends JPanel {
                             btnApplySmoothing.setEnabled(true);
 
                             try {
-                                ImageScreen.setImage(get());
+                                ImageScreen.showGAGeneration(get());
                             } catch (Exception ex) {
                                 JOptionPane.showMessageDialog(
                                         GAGenerationsPanel.this,
@@ -201,7 +201,7 @@ public class GAGenerationsPanel extends JPanel {
                 };
                 ImageScreen.currentGA.applyToAll(function);
                 SwingUtilities.invokeLater(() -> {
-                    ImageScreen.setImage(ImageScreen.currentGA.best.getLast().getImage());
+                    ImageScreen.showGAGeneration(ImageScreen.currentGA.best.getLast().getImage());
                 });
             }
         });

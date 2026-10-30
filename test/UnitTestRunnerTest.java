@@ -6,7 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.awt.Color;
+import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -14,10 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Deque;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class UnitTestRunnerTest {
 
@@ -301,5 +298,20 @@ class UnitTestRunnerTest {
     @SuppressWarnings("unchecked")
     private static void clearHistory(Field history) throws IllegalAccessException {
         ((Deque<BitMapImage>) history.get(null)).clear();
+    }
+
+    // Checks that ga output is displayed without creating undo steps
+    // while edits mad to a ga image can still be undone back to it
+    @Test
+    void testGAUndoEdits() {
+        BitMapImage generation = image(0,255,0);
+        ImageScreen.setImage(image(255, 0, 0));
+
+        ImageScreen.showGAGeneration(generation);
+        assertFalse(ImageScreen.canUndo());
+
+        ImageScreen.setImage(image(0,0,255));
+        ImageScreen.undo();
+        assertImageEquals(generation, ImageScreen.currentImage);
     }
 }
