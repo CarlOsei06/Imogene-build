@@ -1,93 +1,112 @@
-# COMP6003
+# Imogene — COMP6003 Software Engineering Practice
 
+Imogene is a Java desktop image application with local and remote image-processing modes. The genetic algorithm (GA) functionality has been extracted into a reusable Java library and a standalone HTTP service. In Remote Mode, the desktop application sends requests to the main backend, which forwards GA requests to the separate GA service.
 
+## Project structure
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
+```text
+comp6003-fresh/
+├── pom.xml                    # Original Imogene desktop application and backend
+├── src/                       # Existing application source code
+├── test/                      # Existing application tests
+├── Imogene-Shared/
+│   ├── pom.xml
+│   └── src/main/java/         # Shared bitmap and image utilities
+├── Imogene-GA/
+│   ├── pom.xml
+│   ├── src/main/java/         # GA library and standalone HTTP service
+│   └── src/test/java/         # GA HTTP integration tests
+└── build-all/
+    └── pom.xml                # Maven reactor build coordinator
 ```
-cd existing_repo
-git remote add origin https://git.cs.kent.ac.uk/jw2069/comp6003.git
-git branch -M main
-git push -uf origin main
+
+The GA library depends on `Imogene-Shared`. The original Imogene application depends on `Imogene-GA`, which brings in `Imogene-Shared` through Maven. The original application no longer needs duplicate source copies of the extracted GA and shared utility classes.
+
+## Requirements
+
+- Java Development Kit (JDK) **21**
+- Maven (IntelliJ IDEA's bundled Maven is sufficient)
+- IntelliJ IDEA, or another Java IDE able to run the application's `main` classes
+
+## Build all projects
+
+From the repository root, run:
+
+```powershell
+mvn -f build-all/pom.xml clean install
 ```
 
-## Integrate with your tools
+If `mvn` is not available in PowerShell, open the repository in IntelliJ IDEA, link `build-all/pom.xml` as a Maven project, then run **imogene-build → Lifecycle → install**. Use **clean** first when you need a full rebuild.
 
-* [Set up project integrations](https://git.cs.kent.ac.uk/jw2069/comp6003/-/settings/integrations)
+Maven automatically resolves the module build order:
 
-## Collaborate with your team
+1. `Imogene-Shared`
+2. `Imogene-GA`
+3. Original Imogene (`comp6003`)
+4. Build coordinator (`imogene-build`)
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+The `install` goal also installs the libraries into Maven's configured local repository; no manual JAR copying is required.
 
-## Test and Deploy
+## Run the application
 
-Use the built-in continuous integration in GitLab.
+Start these Java `main` classes in IntelliJ IDEA:
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+| Component | Main class | Port |
+| --- | --- | --- |
+| GA service | `com.service.GAService` in `Imogene-GA` | `8081` |
+| Main backend / gateway | `com.backend.BackendApplication` in the original project | `8080` |
+| Swing desktop application | `com.application.Application` in the original project | — |
 
-***
+For **Remote Mode**, start the GA service first, then the backend, then the desktop application. The desktop application communicates with the backend on port `8080`; it does **not** call the GA service directly.
 
-# Editing this README
+For **Local Mode**, the desktop application uses the imported GA library. The GA service is not required for local GA execution.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+The main backend currently also contains the original image generation and filtering handlers. Extracting these into **Imogene-Gen** is separate work and may alter the final startup procedure and ports.
 
-## Suggestions for a good README
+## GA API endpoints
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+The GA service exposes the following endpoints. The main backend forwards matching requests to it:
 
-## Name
-Choose a self-explaining name for your project.
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/ga/start` | Initialise the GA using configuration parameters and optional target image data |
+| `POST` | `/ga/step` | Execute one generation and return image pixel data |
+| `GET` | `/ga/best` | Retrieve the best image from the most recently completed generation |
+| `POST` | `/ga/smooth` | Apply smoothing to the current GA population and return an image |
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Example requests through the main backend using PowerShell:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:8080/ga/start?width=20&height=20&population=20&elite=2&regeneration=2"
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+$image = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/ga/step"
+$image.Count  # Expected: 20 rows
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+$best = Invoke-RestMethod -Method Get -Uri "http://localhost:8080/ga/best"
+$best.Count   # Expected: 20 rows
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+These example requests use the default checkerboard fitness function, so no target image is required. Image-based fitness functions require a matching target image in the request body.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## Tests
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+The multi-module Maven build executes the test suites in both the GA and original application modules:
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+```powershell
+mvn -f build-all/pom.xml test
+```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+As of **11 November 2026**, the most recent reported `install` build passed **6 GA HTTP integration tests** and **16 original application tests** (22 total), with no failures or errors.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+The GA tests cover initialisation, generation output, best-image retrieval, invalid configuration, executing a step before initialisation, and smoothing. The original application tests cover image-related functionality.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## Troubleshooting
 
-## License
-For open source projects, say how it is licensed.
+- **`mvn` is not recognised:** use IntelliJ IDEA's bundled Maven and the `build-all` project.
+- **Maven cannot resolve `imogene-shared` or `imogene-ga`:** run the full reactor build using `build-all/pom.xml`, rather than building the original module in isolation from a fresh clone.
+- **HTTP 502 / “GA service unavailable on port 8081”:** start `com.service.GAService` and confirm that it is listening on port `8081`.
+- **Port already in use:** stop any previous instance of the corresponding service before launching it again.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## Development status
+
+The GA extraction and gateway forwarding have been implemented and tested. The planned Imogene-Gen extraction is being handled separately and is not yet part of this README's startup instructions. Further changes should update these instructions and the `build-all/pom.xml` module list accordingly.

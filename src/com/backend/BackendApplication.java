@@ -76,7 +76,15 @@ public class BackendApplication {
 
     static class GAProxyHandler implements HttpHandler {
 
-        private static final String GA_SERVICE = "http://localhost:8081";
+        private final String gaService;
+
+        GAProxyHandler() {
+            this("http://localhost:8081");
+        }
+
+        GAProxyHandler(String gaService) {
+            this.gaService = gaService;
+        }
 
         private final HttpClient client = HttpClient.newHttpClient();
 
@@ -89,7 +97,7 @@ public class BackendApplication {
             String path = incomingUri.getRawPath();
             String query = incomingUri.getRawQuery();
 
-            String url = GA_SERVICE + path;
+            String url = gaService + path;
 
             if (query != null) {
                 url += "?" + query;
