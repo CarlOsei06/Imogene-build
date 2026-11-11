@@ -1,5 +1,6 @@
 package com.application.panels;
 
+import com.GA.GeneticAlgorithm;
 import com.utils.BitMapImage;
 import com.utils.GifExporter;
 import com.utils.ImageUtils;
@@ -193,16 +194,26 @@ public class GAGenerationsPanel extends JPanel {
 
                     return;
                 }
-                Function<BitMapImage, BitMapImage> function = new Function<BitMapImage, BitMapImage>() {
-                    @Override
-                    public BitMapImage apply(BitMapImage image) {
-                        return ImageUtils.smoothFilter(image, 0.8,0.025);
+                GeneticAlgorithm ga = ImageScreen.currentGA;
+
+                // Apply smoothing to the current population
+                ga.applyToAll(image ->
+                        ImageUtils.smoothFilter(image, 0.8, 0.025)
+                );
+
+                // Find the best image after smoothing
+                IndividualImage best = ga.population[0];
+
+                for (int i = 1; i < ga.population.length; i++) {
+                    if (ga.population[i].getFitness() > best.getFitness()) {
+                        best = ga.population[i];
                     }
-                };
-                ImageScreen.currentGA.applyToAll(function);
-                SwingUtilities.invokeLater(() -> {
-                    ImageScreen.showGAGeneration(ImageScreen.currentGA.best.getLast().getImage());
-                });
+                }
+
+                BitMapImage smoothedImage = best.getImage();
+
+                // Display the smoothed image
+                ImageScreen.showGAGeneration(smoothedImage);
             }
         });
 

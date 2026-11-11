@@ -4,8 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.backend.BackendApplication.GAHandler;
-import com.backend.BackendApplication;
+import com.service.GAHandler;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -30,8 +29,8 @@ public class GAHandlerTest {
         );
 
         // All endpoints must share the same GA instance
-        BackendApplication.GAHandler handler =
-                new BackendApplication.GAHandler();
+        GAHandler handler =
+                new GAHandler();
 
         server.createContext("/ga/start", handler);
         server.createContext("/ga/step", handler);

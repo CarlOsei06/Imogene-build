@@ -1,10 +1,14 @@
+# IntelliJ project files
+.idea/
+*.iml
+
 ### IntelliJ IDEA ###
 out/
 !**/src/main/**/out/
 !**/src/test/**/out/
 
 # Maven build output
-/target/
+target/
 
 ### Eclipse ###
 .apt_generated
