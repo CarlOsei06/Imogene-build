@@ -13,7 +13,6 @@ import com.GA.mutation.MutationFunction;
 import com.GA.mutation.RandomPixelsMutation;
 import com.GA.selection.RouletteWheelSelection;
 import com.GA.selection.SelectionFunction;
-import com.application.panels.ImageScreen;
 
 /**
  * A relatively simple factory class for genetic algorithm objects
@@ -85,14 +84,14 @@ public class GABuilder {
     public GeneticAlgorithm build() {
 
         // Correct invalid GA parameters if needed
-        if(imageWidth <= 0) {
-            System.out.println("Image width must be greater than 0, defaulting to " + ImageScreen.currentImageWidth);
-            imageWidth = ImageScreen.currentImageWidth;
+        if (imageWidth <= 0) {
+            System.out.println("Invalid image width, defaulting to 100");
+            imageWidth = 100;
         }
 
-        if(imageHeight <= 0) {
-            System.out.println("Image height must be greater than 0, defaulting to " + ImageScreen.currentImageHeight);
-            imageHeight = ImageScreen.currentImageHeight;
+        if (imageHeight <= 0) {
+            System.out.println("Invalid image height, defaulting to 100");
+            imageHeight = 100;
         }
 
         if(populationSize <= 0) {
