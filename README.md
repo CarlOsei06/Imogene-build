@@ -8,18 +8,16 @@ Imogene is a Java desktop image application with local and remote image-processi
 comp6003-fresh/
 ├── pom.xml                    # Original Imogene desktop application and backend
 ├── src/                       # Existing application source code
-├── test/                      # Existing application tests
+├── test/                      # Consolidated application, generation, and GA tests
 ├── Imogene-Shared/
 │   ├── pom.xml
 │   └── src/main/java/         # Shared bitmap and image utilities
 ├── Imogene-Gen/
 │   ├── pom.xml
-│   ├── src/main/java/         # Image generation, filtering, and service
-│   └── src/test/java/          # Generation/filter service tests
+│   └── src/main/java/         # Image generation, filtering, and service
 ├── Imogene-GA/
 │   ├── pom.xml
-│   ├── src/main/java/         # GA library and standalone HTTP service
-│   └── src/test/java/         # GA HTTP integration tests
+│   └── src/main/java/         # GA library and standalone HTTP service
 └── build-all/
     └── pom.xml                # Maven reactor build coordinator
 ```
@@ -106,15 +104,15 @@ The desktop application uses the Imogene-Gen library in Local Mode and reaches t
 
 ## Tests
 
-The multi-module Maven build executes the test suites in both the GA and original application modules:
+The multi-module Maven build executes the consolidated test suite in the original application module:
 
 ```powershell
 mvn -f build-all/pom.xml test
 ```
 
-As of **11 November 2026**, the most recent reported `install` build passed **6 GA HTTP integration tests** and **16 original application tests** (22 total), with no failures or errors.
+The suite covers the original application, GA HTTP integration, image generation, and image filtering tests.
 
-The GA tests cover initialisation, generation output, best-image retrieval, invalid configuration, executing a step before initialisation, and smoothing. The original application tests cover image-related functionality.
+The GA tests cover initialisation, generation output, best-image retrieval, invalid configuration, executing a step before initialisation, and smoothing. The generation tests cover image creation and filtering, while the original application tests cover image-related functionality.
 
 ## Troubleshooting
 
