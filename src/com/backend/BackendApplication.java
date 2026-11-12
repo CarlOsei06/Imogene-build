@@ -1,7 +1,6 @@
 package com.backend;
 
-import com.GA.ImageGenerator;
-import com.GA.generation.RandomColorGeneration;
+import com.gen.ImageGenerator;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
@@ -28,8 +27,10 @@ public class BackendApplication {
 
         // Assign handlers to endpoints
         server.createContext("/", new RootHandler());
-        server.createContext("/generate", new GenerationHandler());
-        server.createContext("/filter", new FilterHandler());
+        GAProxyHandler.GenProxyHandler genHandler =
+                new GAProxyHandler.GenProxyHandler();
+        server.createContext("/generate", genHandler);
+        server.createContext("/filter", genHandler);
 
         // GA endpoints
         GAProxyHandler gaHandler = new GAProxyHandler();
@@ -80,6 +81,67 @@ public class BackendApplication {
 
         GAProxyHandler() {
             this("http://localhost:8081");
+        }
+
+        static class GenProxyHandler implements HttpHandler {
+            private final String genService;
+            private final HttpClient client = HttpClient.newHttpClient();
+
+            GenProxyHandler() {
+                this("http://localhost:8082");
+            }
+
+            GenProxyHandler(String genService) {
+                this.genService = genService;
+            }
+
+            @Override
+            public void handle(HttpExchange exchange) throws IOException {
+                URI incomingUri = exchange.getRequestURI();
+                String url = genService + incomingUri.getRawPath();
+                if (incomingUri.getRawQuery() != null) {
+                    url += "?" + incomingUri.getRawQuery();
+                }
+
+                byte[] requestBody = exchange.getRequestBody().readAllBytes();
+                String method = exchange.getRequestMethod();
+                HttpRequest.BodyPublisher body = "GET".equals(method)
+                        ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofByteArray(requestBody);
+                HttpRequest.Builder request = HttpRequest.newBuilder()
+                        .uri(URI.create(url))
+                        .method(method, body);
+                String contentType = exchange.getRequestHeaders().getFirst("Content-Type");
+                if (contentType != null) {
+                    request.header("Content-Type", contentType);
+                }
+
+                try {
+                    HttpResponse<byte[]> response = client.send(
+                            request.build(), HttpResponse.BodyHandlers.ofByteArray());
+                    response.headers().firstValue("Content-Type")
+                            .ifPresent(value -> exchange.getResponseHeaders()
+                                    .set("Content-Type", value));
+                    exchange.sendResponseHeaders(response.statusCode(), response.body().length);
+                    try (OutputStream output = exchange.getResponseBody()) {
+                        output.write(response.body());
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    sendError(exchange, "Generation service request interrupted");
+                } catch (IOException e) {
+                    sendError(exchange, "Generation service unavailable on port 8082");
+                }
+            }
+
+            private void sendError(HttpExchange exchange, String message) throws IOException {
+                byte[] response = message.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=UTF-8");
+                exchange.sendResponseHeaders(502, response.length);
+                try (OutputStream output = exchange.getResponseBody()) {
+                    output.write(response);
+                }
+            }
         }
 
         GAProxyHandler(String gaService) {
@@ -201,7 +263,7 @@ public class BackendApplication {
                     image = ImageGenerator.randomPixels(height, width);
 
                 if(type.equalsIgnoreCase("randomColour"))
-                    image = (new RandomColorGeneration()).generate(height, width).getImage();
+                    image = ImageGenerator.randomColour(height, width);
 
 
                 String json = Util.arrayToJson(image.getRgb());

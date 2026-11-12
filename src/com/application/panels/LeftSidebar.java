@@ -2,8 +2,7 @@ package com.application.panels;
 
 import com.API.FilterConnector;
 import com.API.GenerationConnector;
-import com.GA.ImageGenerator;
-import com.GA.generation.RandomColorGeneration;
+import com.gen.ImageGenerator;
 import com.utils.ImageUtils;
 
 import javax.swing.*;
@@ -80,7 +79,7 @@ public class LeftSidebar extends JPanel {
                     }
                 }
                 else {
-                    ImageScreen.setImage((new RandomColorGeneration()).generate(ImageScreen.currentImageHeight, ImageScreen.currentImageWidth).getImage());
+                    ImageScreen.setImage(ImageGenerator.randomColour(ImageScreen.currentImageHeight, ImageScreen.currentImageWidth));
                 }
             }
         });

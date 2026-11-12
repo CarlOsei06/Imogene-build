@@ -12,6 +12,10 @@ comp6003-fresh/
 ├── Imogene-Shared/
 │   ├── pom.xml
 │   └── src/main/java/         # Shared bitmap and image utilities
+├── Imogene-Gen/
+│   ├── pom.xml
+│   ├── src/main/java/         # Image generation, filtering, and service
+│   └── src/test/java/          # Generation/filter service tests
 ├── Imogene-GA/
 │   ├── pom.xml
 │   ├── src/main/java/         # GA library and standalone HTTP service
@@ -20,7 +24,7 @@ comp6003-fresh/
     └── pom.xml                # Maven reactor build coordinator
 ```
 
-The GA library depends on `Imogene-Shared`. The original Imogene application depends on `Imogene-GA`, which brings in `Imogene-Shared` through Maven. The original application no longer needs duplicate source copies of the extracted GA and shared utility classes.
+`Imogene-Gen` depends on `Imogene-Shared`, and `Imogene-GA` depends on both modules. The original Imogene application imports the feature libraries through Maven. The main backend is a gateway: it forwards generation and filtering requests to Imogene-Gen and GA requests to Imogene-GA.
 
 ## Requirements
 
@@ -41,9 +45,10 @@ If `mvn` is not available in PowerShell, open the repository in IntelliJ IDEA, l
 Maven automatically resolves the module build order:
 
 1. `Imogene-Shared`
-2. `Imogene-GA`
-3. Original Imogene (`comp6003`)
-4. Build coordinator (`imogene-build`)
+2. `Imogene-Gen`
+3. `Imogene-GA`
+4. Original Imogene (`comp6003`)
+5. Build coordinator (`imogene-build`)
 
 The `install` goal also installs the libraries into Maven's configured local repository; no manual JAR copying is required.
 
@@ -53,15 +58,16 @@ Start these Java `main` classes in IntelliJ IDEA:
 
 | Component | Main class | Port |
 | --- | --- | --- |
+| Image generation service | `com.service.GenService` in `Imogene-Gen` | `8082` |
 | GA service | `com.service.GAService` in `Imogene-GA` | `8081` |
 | Main backend / gateway | `com.backend.BackendApplication` in the original project | `8080` |
 | Swing desktop application | `com.application.Application` in the original project | — |
 
-For **Remote Mode**, start the GA service first, then the backend, then the desktop application. The desktop application communicates with the backend on port `8080`; it does **not** call the GA service directly.
+For **Remote Mode**, start Imogene-Gen and Imogene-GA first, then the backend, then the desktop application. The desktop application communicates with the backend on port `8080`; it does **not** call either feature service directly.
 
 For **Local Mode**, the desktop application uses the imported GA library. The GA service is not required for local GA execution.
 
-The main backend currently also contains the original image generation and filtering handlers. Extracting these into **Imogene-Gen** is separate work and may alter the final startup procedure and ports.
+The main backend forwards `/generate` and `/filter` to Imogene-Gen on port `8082`.
 
 ## GA API endpoints
 
@@ -87,6 +93,16 @@ $best.Count   # Expected: 20 rows
 ```
 
 These example requests use the default checkerboard fitness function, so no target image is required. Image-based fitness functions require a matching target image in the request body.
+
+## Imogene-Gen API
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/generate?type=randomBitmap&height=20&width=20` | Generate random pixels |
+| `GET` | `/generate?type=randomColour&height=20&width=20` | Generate a solid random colour |
+| `POST` | `/filter` | Apply a filter or spectral projection to an image |
+
+The desktop application uses the Imogene-Gen library in Local Mode and reaches these same operations through the backend gateway in Remote Mode.
 
 ## Tests
 

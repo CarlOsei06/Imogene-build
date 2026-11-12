@@ -12,6 +12,7 @@
 
     <modules>
         <module>../Imogene-Shared</module>
+        <module>../Imogene-Gen</module>
         <module>../Imogene-GA</module>
         <module>..</module>
     </modules>
