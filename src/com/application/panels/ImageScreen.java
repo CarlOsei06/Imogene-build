@@ -43,6 +43,18 @@ public class ImageScreen extends JPanel {
         return instance;
     }
 
+    private static BitMapImage copyImage(BitMapImage image) {
+        return image == null ? null : image.copy();
+    }
+
+    private static List<BitMapImage> copyImages(Iterable<BitMapImage> images) {
+        List<BitMapImage> copies = new ArrayList<>();
+        for (BitMapImage image : images) {
+            copies.add(copyImage(image));
+        }
+        return copies;
+    }
+
     // Replace the displayed image and record the previous state for undo.
     public static void setImage(BitMapImage image) {
         if (image == null) {
@@ -97,6 +109,47 @@ public class ImageScreen extends JPanel {
 
     public static boolean canRedo() {
         return currentImage != null && !redoHistory.isEmpty();
+    }
+
+    public record ProjectState(
+            BitMapImage currentImage,
+            List<BitMapImage> undoHistory,
+            List<BitMapImage> redoHistory,
+            int upscaleFactor) {
+    }
+
+    // Create a detached snapshot for ProjectFile. Each image is copied so
+    // later edits cannot change the state that is being saved.
+    public static ProjectState captureProjectState() {
+        return new ProjectState(
+                copyImage(currentImage),
+                copyImages(undoHistory),
+                copyImages(redoHistory),
+                UPSCALE_FACTOR);
+    }
+
+    // Replace the editor state after ProjectFile has completely read and
+    // validated a project. Restoring through displayImage also refreshes the
+    // canvas dimensions and redraws the loaded image.
+    public static void restoreProjectState(ProjectState state) {
+        if (state == null || state.upscaleFactor() <= 0) {
+            throw new IllegalArgumentException("Project state is invalid");
+        }
+        if (state.currentImage() == null) {
+            throw new IllegalArgumentException("Project must contain a current image");
+        }
+        if (currentGA != null) {
+            throw new IllegalStateException(
+                    "Reset the genetic algorithm before opening a project");
+        }
+
+        undoHistory.clear();
+        undoHistory.addAll(copyImages(state.undoHistory()));
+        redoHistory.clear();
+        redoHistory.addAll(copyImages(state.redoHistory()));
+        UPSCALE_FACTOR = state.upscaleFactor();
+        displayImage(state.currentImage());
+        notifyHistoryListeners();
     }
 
     /**

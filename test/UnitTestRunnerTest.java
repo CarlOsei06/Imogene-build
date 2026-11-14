@@ -2,6 +2,7 @@ import com.application.panels.DrawingPanel;
 import com.application.panels.ImageScreen;
 import com.utils.BitMapImage;
 import com.utils.ImageRW;
+import com.utils.ProjectFile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -230,6 +231,31 @@ class UnitTestRunnerTest {
                 () -> ImageRW.writeImage(image(1, 2, 3), "png", output.toString(), 0, 1));
         assertThrows(IOException.class,
                 () -> ImageRW.writeImage(image(1, 2, 3), "unsupported-format", output.toString()));
+    }
+
+    @Test
+    void projectRoundTripPreservesImageHistoryAndScale() throws IOException {
+        ImageScreen.drawingPanel = new DrawingPanel(1, 1);
+        ImageScreen.setImage(image(255, 0, 0));
+        ImageScreen.setImage(image(0, 255, 0));
+        ImageScreen.undo();
+        ImageScreen.setUpscaleFactor(4);
+
+        Path output = temporaryDirectory.resolve("round-trip.imogene");
+        ProjectFile.save(output);
+
+        ImageScreen.setImage(image(0, 0, 255));
+        ImageScreen.setUpscaleFactor(2);
+        ProjectFile.load(output);
+
+        assertPixelEquals(255, 0, 0, ImageScreen.currentImage);
+        assertTrue(ImageScreen.canRedo());
+        assertEquals(4, ImageScreen.UPSCALE_FACTOR);
+        assertEquals(4, ImageScreen.drawingPanel.getWidth());
+        assertEquals(4, ImageScreen.drawingPanel.getHeight());
+
+        ImageScreen.redo();
+        assertPixelEquals(0, 255, 0, ImageScreen.currentImage);
     }
 
     // Checks that loading a missing or undecodable file reports an error.

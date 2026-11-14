@@ -114,6 +114,16 @@ The suite covers the original application, GA HTTP integration, image generation
 
 The GA tests cover initialisation, generation output, best-image retrieval, invalid configuration, executing a step before initialisation, and smoothing. The generation tests cover image creation and filtering, while the original application tests cover image-related functionality.
 
+## Project files
+
+Use **File → Save Project** to save an Imogene project as an `.imogene` file.
+Project files preserve the current image, undo history, redo history, image
+dimensions, and upscaling factor. Use **File → Open Project** to restore that
+state, including the available undo and redo operations. Ordinary **Save Image**
+and **Load Image** remain available for PNG, JPG, and BMP image files; those
+formats do not contain Imogene editing history. Reset an active genetic
+algorithm before saving or opening a project.
+
 ## Troubleshooting
 
 - **`mvn` is not recognised:** use IntelliJ IDEA's bundled Maven and the `build-all` project.
@@ -123,4 +133,7 @@ The GA tests cover initialisation, generation output, best-image retrieval, inva
 
 ## Development status
 
-The GA extraction and gateway forwarding have been implemented and tested. The planned Imogene-Gen extraction is being handled separately and is not yet part of this README's startup instructions. Further changes should update these instructions and the `build-all/pom.xml` module list accordingly.
+The Imogene-Gen and Imogene-GA extractions, standalone services, reusable libraries,
+and gateway forwarding are implemented. The reactor build in `build-all/pom.xml`
+builds the shared library, both feature libraries, and the original Imogene
+application together.

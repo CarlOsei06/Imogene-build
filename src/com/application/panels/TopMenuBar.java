@@ -2,6 +2,7 @@ package com.application.panels;
 
 import com.utils.BitMapImage;
 import com.utils.ImageRW;
+import com.utils.ProjectFile;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -32,13 +33,20 @@ public class TopMenuBar extends JMenuBar {
         // FILE
         JMenuItem loadItem = new JMenuItem("Load Image");
         JMenuItem saveItem = new JMenuItem("Save Image");
+        JMenuItem openProjectItem = new JMenuItem("Open Project");
+        JMenuItem saveProjectItem = new JMenuItem("Save Project");
 
         loadItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, shortcutKeyMask));
         loadItem.addActionListener(e -> loadImageFromFile());
 
         saveItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, shortcutKeyMask));
         saveItem.addActionListener(e -> saveImageToFile());
+        openProjectItem.addActionListener(e -> openProject());
+        saveProjectItem.addActionListener(e -> saveProject());
 
+        fileMenu.add(openProjectItem);
+        fileMenu.add(saveProjectItem);
+        fileMenu.addSeparator();
         fileMenu.add(loadItem);
         fileMenu.add(saveItem);
 
@@ -139,6 +147,71 @@ public class TopMenuBar extends JMenuBar {
         } catch (IOException | IllegalArgumentException e) {
             showErrorWindow("Load Failed", "Failed to load image with error: " + e.getMessage());
         }
+    }
+
+    private void saveProject() {
+        if (ImageScreen.currentImage == null) {
+            showErrorWindow("Save Project Failed", "There is no image to save");
+            return;
+        }
+
+        JFileChooser chooser = createProjectChooser();
+        if (chooser.showSaveDialog(ApplicationWindow.getInstance())
+                != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File file = ensureExtension(chooser.getSelectedFile(), ".imogene");
+        if (file.exists() && !confirmOverwrite(file)) {
+            return;
+        }
+
+        // ProjectFile saves history and display settings, unlike Save Image,
+        // which exports only the current pixels.
+        try {
+            ProjectFile.save(file.toPath());
+        } catch (IOException | IllegalArgumentException e) {
+            showErrorWindow("Save Project Failed", e.getMessage());
+        }
+    }
+
+    private void openProject() {
+        JFileChooser chooser = createProjectChooser();
+        if (chooser.showOpenDialog(ApplicationWindow.getInstance())
+                != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        // ProjectFile validates the complete file before changing ImageScreen.
+        try {
+            ProjectFile.load(chooser.getSelectedFile().toPath());
+        } catch (IOException | IllegalArgumentException e) {
+            showErrorWindow("Open Project Failed", e.getMessage());
+        }
+    }
+
+    private JFileChooser createProjectChooser() {
+        JFileChooser chooser = new JFileChooser(new File(System.getProperty("user.dir")));
+        chooser.setAcceptAllFileFilterUsed(false);
+        chooser.addChoosableFileFilter(new FileNameExtensionFilter(
+                "Imogene Project", "imogene"));
+        return chooser;
+    }
+
+    private static File ensureExtension(File file, String extension) {
+        if (file.getName().toLowerCase().endsWith(extension)) {
+            return file;
+        }
+        return new File(file.getParentFile(), file.getName() + extension);
+    }
+
+    private boolean confirmOverwrite(File file) {
+        return JOptionPane.showConfirmDialog(
+                ApplicationWindow.getInstance(),
+                file.getName() + " already exists. Would you like to overwrite it?",
+                "Confirm Overwrite",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION;
     }
 
     private void showErrorWindow(String title, String message) {
