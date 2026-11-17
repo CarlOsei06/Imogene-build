@@ -6,6 +6,9 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
+        <module name="imogene-ga" />
+        <module name="imogene-shared" />
+        <module name="imogene-gen" />
         <module name="comp6003" />
       </profile>
     </annotationProcessing>
