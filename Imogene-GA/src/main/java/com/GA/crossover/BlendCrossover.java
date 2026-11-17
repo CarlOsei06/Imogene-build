@@ -3,6 +3,7 @@ package com.GA.crossover;
 import com.GA.IndividualImage;
 import com.utils.BitMapImage;
 
+// crossover function that blends two images together by averaging values of their pixel colours
 public class BlendCrossover extends CrossoverFunction {
     @Override
     protected IndividualImage crossoverAttempt(IndividualImage first, IndividualImage second) {
@@ -17,7 +18,7 @@ public class BlendCrossover extends CrossoverFunction {
         double firstWeight = firstFitness / (firstFitness + secondFitness);
         double secondWeight = secondFitness / (secondFitness + firstFitness);
 
-        return weightedCrossoverAttempt(first, second, firstFitness, secondFitness);
+        return weightedCrossoverAttempt(first, second, firstWeight, secondWeight);
     }
 
     protected IndividualImage weightedCrossoverAttempt(IndividualImage first, IndividualImage second, double firstWeight, double secondWeight) {
