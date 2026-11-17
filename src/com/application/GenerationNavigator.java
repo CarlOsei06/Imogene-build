@@ -67,11 +67,11 @@ public class GenerationNavigator {
 
     // returns a clamped index
     /// @return selected index or -1 if size is 0
-    public int goTo(int index) {
+    public int goTo(int newIndex) {
         if(size == 0)
             index = -1;
         else
-            index = Math.clamp(index, 0, size - 1);
+            index = Math.clamp(newIndex, 0, size - 1);
 
         return index;
     }

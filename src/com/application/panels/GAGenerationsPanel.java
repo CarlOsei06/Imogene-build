@@ -1,6 +1,7 @@
 package com.application.panels;
 
 import com.GA.GeneticAlgorithm;
+import com.application.GenerationNavigator;
 import com.utils.BitMapImage;
 import com.utils.GifExporter;
 import com.utils.ImageUtils;
@@ -14,6 +15,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.function.Function;
 
 public class GAGenerationsPanel extends JPanel {
@@ -34,7 +37,18 @@ public class GAGenerationsPanel extends JPanel {
 
     public void clearRemoteHistory() {
         remoteBestImages.clear();
+        refreshHistoryControls(false);
     }
+
+    private final GenerationNavigator navigator = new GenerationNavigator();
+    private JSlider sldGeneration;
+    private JButton btnFirstGen;
+    private JButton btnPrevGen;
+    private JButton btnNextGen;
+    private JButton btnLatestGen;
+    private JLabel lbGenerationInfo;
+    private boolean isGARunning = false;
+    private boolean updatingHistoryControls = false;
 
     private GAGenerationsPanel() {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -63,6 +77,10 @@ public class GAGenerationsPanel extends JPanel {
                 btnHalt.setEnabled(true);
                 btnReset.setEnabled(false);
                 btnApplySmoothing.setEnabled(false);
+
+                isGARunning = true;
+                setHistoryControlsEnabled(false);
+
                 generationsRunning = generations;
                 com.GA.GeneticAlgorithm ga = ImageScreen.currentGA;
                 boolean remote = LeftSidebar.getInstance().isRemote();
@@ -131,6 +149,9 @@ public class GAGenerationsPanel extends JPanel {
 
                         status = halted ? "Stopped" : "Finished";
                         updateStatusString();
+
+                        isGARunning = false;
+                        refreshHistoryControls(true);
                     });
                     //ga.finished = true; // TODO: no longer needed
                 }).start();
@@ -157,6 +178,7 @@ public class GAGenerationsPanel extends JPanel {
                 btnSaveAsGif.setEnabled(false);
                 ImageScreen.halt = true;
                 ImageScreen.currentGA = null;
+                refreshHistoryControls(false);
                 RightSidebar.layout.show(RightSidebar.getInstance(), "GA Params");
             }
         });
@@ -261,6 +283,45 @@ public class GAGenerationsPanel extends JPanel {
 
         statusLabel = new JLabel("GA has been initialised");
 
+        // ga history
+        JLabel lbHistory = new JLabel("GA History:");
+        sldGeneration = new JSlider(1, 1, 1);
+        sldGeneration.addChangeListener(e -> {
+            if(!updatingHistoryControls)
+                showGeneration(sldGeneration.getValue() - 1);
+        });
+
+        btnFirstGen = new JButton("<<");
+        btnPrevGen = new JButton("<");
+        btnNextGen = new JButton(">");
+        btnLatestGen = new JButton(">>");
+
+        btnFirstGen.setToolTipText("First Generation");
+        btnPrevGen.setToolTipText("Previous Generation");
+        btnNextGen.setToolTipText("Next Generation");
+        btnLatestGen.setToolTipText("Latest Generation");
+
+        btnFirstGen.addActionListener(e -> showGeneration(navigator.first()));
+        btnPrevGen.addActionListener(e -> showGeneration(navigator.previous()));
+        btnNextGen.addActionListener(e -> showGeneration(navigator.next()));
+        btnLatestGen.addActionListener(e -> showGeneration(navigator.last()));
+
+        JPanel pGANavButtons = new JPanel(new GridLayout(1, 4));
+        pGANavButtons.add(btnFirstGen);
+        pGANavButtons.add(btnPrevGen);
+        pGANavButtons.add(btnNextGen);
+        pGANavButtons.add(btnLatestGen);
+
+        lbGenerationInfo = new JLabel("No generations ATM");
+
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                if(!isGARunning)
+                    refreshHistoryControls(true);
+            }
+        });
+
         add(lblGenerations);
         add(txtGenerations);
         add(btnRun);
@@ -269,6 +330,12 @@ public class GAGenerationsPanel extends JPanel {
         add(btnApplySmoothing);
         add(btnSaveAsGif);
         add(statusLabel);
+
+        add(Box.createVerticalStrut(10));
+        add(lbHistory);
+        add(sldGeneration);
+        add(pGANavButtons);
+        add(lbGenerationInfo);
 
 
         lblGenerations.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -288,6 +355,98 @@ public class GAGenerationsPanel extends JPanel {
         statusLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, statusLabel.getPreferredSize().height));
         btnReset.setMaximumSize(new Dimension(Integer.MAX_VALUE, btnReset.getPreferredSize().height));
         btnSaveAsGif.setMaximumSize(new Dimension(Integer.MAX_VALUE, btnSaveAsGif.getPreferredSize().height));
+
+        lbHistory.setAlignmentX(Component.CENTER_ALIGNMENT);
+        sldGeneration.setAlignmentX(Component.CENTER_ALIGNMENT);
+        pGANavButtons.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lbGenerationInfo.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        lbHistory.setMaximumSize(new Dimension(Integer.MAX_VALUE, lbHistory.getPreferredSize().height));
+        sldGeneration.setMaximumSize(new Dimension(Integer.MAX_VALUE, sldGeneration.getPreferredSize().height));
+        pGANavButtons.setMaximumSize(new Dimension(Integer.MAX_VALUE, pGANavButtons.getPreferredSize().height));
+        lbGenerationInfo.setMaximumSize(new Dimension(Integer.MAX_VALUE, lbGenerationInfo.getPreferredSize().height));
+
+        setHistoryControlsEnabled(false);
+    }
+
+    // returns best image of each generation, depending on the current mode (remote or local)
+    private List<IndividualImage> getGaHistory() {
+        if(LeftSidebar.getInstance().isRemote()) {
+            return remoteBestImages;
+        }
+        GeneticAlgorithm ga = ImageScreen.currentGA;
+        return ga == null ? List.of() : ga.best;
+    }
+
+    // updates controls depending on the ga history
+    /// @param showLatest jump to and display the latest image
+    private void refreshHistoryControls(boolean showLatest) {
+        //System.out.println("refreshHistoryControls(" + showLatest + "), dragging=" + sldGeneration.getValueIsAdjusting());
+        //new Exception("refresh callers: ").printStackTrace();
+
+
+        int size = getGaHistory().size();
+
+        boolean hasHistoryGrown = size > navigator.getSize();
+
+        if(showLatest && hasHistoryGrown && !sldGeneration.getValueIsAdjusting())
+            navigator.setSizeAndShowLatest(size);
+        else
+            navigator.setSize(size);
+
+        updateHistoryControls();
+    }
+
+    // display the best image of the given generation
+    private void showGeneration(int index) {
+        //System.out.println("showGeneration(" + index + ")");
+
+        if(isGARunning)
+            return;
+
+        List<IndividualImage> images = getGaHistory();
+        navigator.setSize(images.size());
+        int selected = navigator.goTo(index);
+        if(selected >= 0)
+            ImageScreen.showGAGeneration(images.get(selected).getImage());
+
+        updateHistoryControls();
+    }
+
+    // syncs sliders and buttons with navigator state
+    private void updateHistoryControls() {
+        updatingHistoryControls = true;
+
+        try{
+            int size = navigator.getSize();
+            int index = navigator.getIndex();
+            sldGeneration.setMaximum(Math.max(1, size));
+            sldGeneration.setValue(Math.max(1, index + 1));
+
+            if (navigator.isEmpty()) {
+                lbGenerationInfo.setText("No generations ATM");
+            } else {
+                String info = "Generation " + (index + 1) + " / " + size;
+                IndividualImage individual = getGaHistory().get(index);
+                if (individual.fitnessAssigned()) {
+                    info += String.format(" (fitness %.2f)", individual.getFitness());
+                }
+                lbGenerationInfo.setText(info);
+            }
+            setHistoryControlsEnabled(!isGARunning);
+        } finally {
+            updatingHistoryControls = false;
+        }
+    }
+
+    // toggle history controls depending on ga history and whether we need it enabled
+    private void setHistoryControlsEnabled(boolean enabled) {
+        boolean hasHistory = enabled && !navigator.isEmpty();
+        sldGeneration.setEnabled(hasHistory && navigator.getSize() > 1);
+        btnFirstGen.setEnabled(hasHistory && navigator.hasPrevious());
+        btnPrevGen.setEnabled(hasHistory && navigator.hasPrevious());
+        btnNextGen.setEnabled(hasHistory && navigator.hasNext());
+        btnLatestGen.setEnabled(hasHistory && navigator.hasNext());
     }
 
     public static void updateStatusString() {
