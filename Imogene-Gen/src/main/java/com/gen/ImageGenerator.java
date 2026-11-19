@@ -12,6 +12,7 @@ public final class ImageGenerator {
     }
 
     public static BitMapImage randomPixels(int height, int width) {
+        long start = System.currentTimeMillis();
         validateDimensions(height, width);
         int[][][] rgb = new int[height][width][3];
         for (int y = 0; y < height; y++) {
@@ -21,6 +22,8 @@ public final class ImageGenerator {
                 rgb[y][x][2] = RNG.nextInt(256);
             }
         }
+        long end = System.currentTimeMillis();
+        System.out.println("Generation took " + (end - start) + " ms");
         return new BitMapImage(rgb);
     }
 

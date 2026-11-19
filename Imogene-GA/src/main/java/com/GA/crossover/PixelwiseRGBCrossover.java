@@ -27,25 +27,39 @@ public class PixelwiseRGBCrossover extends CrossoverFunction {
         return weightedCrossoverAttempt(image1, image2, p1, p2);
     }
 
-    private IndividualImage weightedCrossoverAttempt(IndividualImage image1, IndividualImage image2, double p1, double p2) {
+
+    private IndividualImage weightedCrossoverAttempt(
+            IndividualImage image1,
+            IndividualImage image2,
+            double p1,
+            double p2) {
+
         int[][][] rgb1 = image1.getImage().getRgb();
         int[][][] rgb2 = image2.getImage().getRgb();
-        int[][][] rgbChild = new int[rgb1.length][rgb1[0].length][3];
-        for(int y = 0; y < rgb1.length; y++) {
-            for(int x = 0; x < rgb1[0].length; x++) {
-                if(Util.rng.nextDouble(p1 + p2) < p1) {
-                    rgbChild[y][x][0] = rgb1[y][x][0];
-                    rgbChild[y][x][1] = rgb1[y][x][1];
-                    rgbChild[y][x][2] = rgb1[y][x][2];
-                } else {
-                    rgbChild[y][x][0] = rgb2[y][x][0];
-                    rgbChild[y][x][1] = rgb2[y][x][1];
-                    rgbChild[y][x][2] = rgb2[y][x][2];
-                }
+
+        int height = rgb1.length;
+        int width = rgb1[0].length;
+
+        // Allocate outer arrays without creating unused pixel arrays
+        int[][][] rgbChild = new int[height][width][];
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+
+                // Choose which parent contributes this pixel
+                int[] selectedPixel =
+                        Util.rng.nextDouble(p1 + p2) < p1
+                                ? rgb1[y][x]
+                                : rgb2[y][x];
+
+                // Clone ensures the child doesn't share pixel arrays
+                // with either parent
+                rgbChild[y][x] = selectedPixel.clone();
             }
         }
-        IndividualImage child = new IndividualImage(new BitMapImage(rgbChild));
-        return child;
+
+        return new IndividualImage(new BitMapImage(rgbChild));
     }
+
 
 }

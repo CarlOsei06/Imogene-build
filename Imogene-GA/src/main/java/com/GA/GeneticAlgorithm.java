@@ -9,10 +9,20 @@ import com.GA.selection.SelectionFunction;
 import com.utils.BitMapImage;
 import com.utils.Util;
 
+import java.util.Arrays;
+import java.util.Comparator;
+
+import com.GA.crossover.PixelwiseRGBCrossover;
+import com.GA.mutation.RandomPixelsMutation;
+
 import java.util.ArrayList;
 import java.util.function.Function;
 
 public class GeneticAlgorithm {
+
+
+    private long totalGenerationTimeNs = 0;
+    private int completedGenerations = 0;
 
     // TODO: fix encapsulation in this class
     public GenerationFunction generationFunction;
@@ -182,16 +192,15 @@ public class GeneticAlgorithm {
     }
 
     public void gaStep() {
-        // Sort population by fitness
-        for(int i = 0; i < populationSize - 1; i++) { // TODO: rewrite sorting
-            for(int j = i; j < populationSize; j++) {
-                if(population[i].getFitness() < population[j].getFitness()) {
-                    IndividualImage temp = population[i];
-                    population[i] = population[j];
-                    population[j] = temp;
-                }
-            }
-        }
+        long startTime = System.nanoTime();
+
+        // Sort population by fitness (highest first)
+        Arrays.sort(
+                population,
+                Comparator.comparingDouble(
+                        IndividualImage::getFitness
+                ).reversed()
+        );
 
         // Save the best individual in this generation
         best.add(population[0]);
@@ -205,20 +214,84 @@ public class GeneticAlgorithm {
         }
 
         // Use selection, crossover and mutation to create the next generation
-        for(int i = elite; i < populationSize - (regeneration + additionalEDA); i++) {
+
+        long reproductionStart = System.nanoTime();
+
+
+        long selectionNs = 0;
+        long crossoverNs = 0;
+        long mutationNs = 0;
+
+        for (int i = elite;
+             i < populationSize - (regeneration + additionalEDA);
+             i++) {
+
+            // Measure parent selection
+            long start = System.nanoTime();
+
             IndividualImage[] parents = selectionFunction.select(population);
-            IndividualImage parent1 = parents[0];
-            IndividualImage parent2 = parents[1];
-            nextPopulation[i] = crossOverFunction.crossover(parent1, parent2);
-            nextPopulation[i] = mutationFunction.mutate(nextPopulation[i]);
+
+            selectionNs += System.nanoTime() - start;
+
+            // Measure crossover
+            start = System.nanoTime();
+
+            IndividualImage child =
+                    crossOverFunction.crossover(parents[0], parents[1]);
+
+            crossoverNs += System.nanoTime() - start;
+
+
+            // Measure mutation
+            start = System.nanoTime();
+
+            if (crossOverFunction.getClass() == PixelwiseRGBCrossover.class
+                    && mutationFunction.getClass() == RandomPixelsMutation.class) {
+
+                child = ((RandomPixelsMutation) mutationFunction)
+                        .mutateFreshChild(child);
+
+            } else {
+                child = mutationFunction.mutate(child);
+            }
+
+            mutationNs += System.nanoTime() - start;
+
+            nextPopulation[i] = child;
             validateImageDimensions(nextPopulation[i]);
+
         }
 
+        System.out.printf(
+                "Selection: %.2f ms | Crossover: %.2f ms | Mutation: %.2f ms%n",
+                selectionNs / 1_000_000.0,
+                crossoverNs / 1_000_000.0,
+                mutationNs / 1_000_000.0
+        );
+
+
+        double reproductionMs =
+                (System.nanoTime() - reproductionStart) / 1_000_000.0;
+
+        System.out.printf(
+                "Selection + Crossover + Mutation: %.2f ms%n",
+                reproductionMs
+        );
+
         // Use EDA approach to generate some individuals using averages of top 50% of the population
-        double[][][] edaArray = generateEdaArray((int) Math.round(populationSize * 0.5)); // TODO: 0.5 as a ratio of top individuals used should be parametrised here
-        for(int i = populationSize - additionalEDA - regeneration; i < populationSize - regeneration; i++) {
-            nextPopulation[i] = sampleEDA(edaArray);
+
+        if (additionalEDA > 0) {
+            // Only calculate EDA averages when actually required
+            double[][][] edaArray =
+                    generateEdaArray((int) Math.round(populationSize * 0.5));
+
+            for (int i = populationSize - additionalEDA - regeneration;
+                 i < populationSize - regeneration; i++) {
+
+                nextPopulation[i] = sampleEDA(edaArray);
+            }
         }
+
 
         // Re-generate some individuals
         for(int i = populationSize - regeneration; i < populationSize; i++) {
@@ -226,13 +299,41 @@ public class GeneticAlgorithm {
             validateImageDimensions(nextPopulation[i]);
         }
 
+
+        long fitnessStart = System.nanoTime();
+
         // Recalculate fitnesses of all individuals
-        for(int i = 0; i < populationSize; i++) {
-            nextPopulation[i].assignFitness(fitnessFunction.fitness(nextPopulation[i]));
+        for (int i = 0; i < populationSize; i++) {
+            nextPopulation[i].assignFitness(
+                    fitnessFunction.fitness(nextPopulation[i])
+            );
         }
+
+        double fitnessMs =
+                (System.nanoTime() - fitnessStart) / 1_000_000.0;
+
+        System.out.printf("Fitness calculation: %.2f ms%n", fitnessMs);
+
 
         // Update the population
         population = nextPopulation;
+
+        long endTime = System.nanoTime();
+
+        long elapsedTime = endTime - startTime;
+
+        totalGenerationTimeNs += elapsedTime;
+        completedGenerations++;
+
+        double currentMs = elapsedTime / 1_000_000.0;
+        double averageMs = (totalGenerationTimeNs / (double) completedGenerations) / 1_000_000.0;
+
+        System.out.printf(
+                "Generation %d: %.2f ms | Average: %.2f ms%n",
+                completedGenerations,
+                currentMs,
+                averageMs
+        );
 
 //        double totalFitness = 0.0;
 //        for(int i = 0; i < populationSize; i++) {
