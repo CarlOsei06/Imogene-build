@@ -125,7 +125,7 @@ public class TopMenuBar extends JMenuBar {
         }
     }
 
-    private void loadImageFromFile() {
+    public void loadImageFromFile() {
         if(ImageScreen.currentGA != null) {
             showErrorWindow("Load Failed", "Reset the GA before loading a new image");
             return;
