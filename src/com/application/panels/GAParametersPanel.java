@@ -70,10 +70,12 @@ public class GAParametersPanel extends JPanel {
     private static final String MUTATION_FUNCTION_RANDOM_PIXELS_RANDOMIZATION = "Random Pixels Randomization";
     private static final String MUTATION_FUNCTION_RANDOM_PIXELS_ADJUSTMENT = "Random Pixels Adjustment";
     private static final String MUTATION_FUNCTION_STRONG = "Strong pixel adjustments";
+    private static final String MUTATION_FUNCTION_TARGET_GUIDED = "Target Guided Mutation";
     private static final String[] MUTATION_FUNCTIONS = new String[] {
             MUTATION_FUNCTION_RANDOM_PIXELS_RANDOMIZATION,
             MUTATION_FUNCTION_RANDOM_PIXELS_ADJUSTMENT,
-            MUTATION_FUNCTION_STRONG
+            MUTATION_FUNCTION_STRONG,
+            MUTATION_FUNCTION_TARGET_GUIDED
     };
 
     // Singleton pattern
@@ -195,6 +197,7 @@ public class GAParametersPanel extends JPanel {
                     case MUTATION_FUNCTION_RANDOM_PIXELS_RANDOMIZATION -> "randomPixels";
                     case MUTATION_FUNCTION_RANDOM_PIXELS_ADJUSTMENT -> "pixelAdjustments";
                     case MUTATION_FUNCTION_STRONG -> "strong";
+                    case MUTATION_FUNCTION_TARGET_GUIDED -> "targetGuided";
                     default -> throw new IllegalArgumentException("Unknown mutation function");
                 };
 
@@ -210,6 +213,21 @@ public class GAParametersPanel extends JPanel {
                             "Unknown fitness function"
                     );
                 };
+
+
+                if (mutationType.equals("targetGuided")
+                        && fitnessType.equals("checkerboard")) {
+
+                    JOptionPane.showMessageDialog(
+                            GAParametersPanel.this,
+                            "Target Guided Mutation requires an image likeness fitness function.",
+                            "Invalid GA Configuration",
+                            JOptionPane.WARNING_MESSAGE
+                    );
+
+                    return;
+                }
+
 
                 //Initalise Remote GA
                 if (LeftSidebar.getInstance().isRemote()) {
@@ -293,7 +311,33 @@ public class GAParametersPanel extends JPanel {
 
                 CrossoverFunction crossoverFunction = createCrossoverFunction(crossoverFunctionOption, null, new Object[] {fitnessFunction});
 
-                MutationFunction mutationFunction = createMutationFunction(mutationFunctionOption, null, new Object[] {fitnessFunction});
+
+                BitMapImage mutationTargetImage = null;
+
+                if (mutationType.equals("targetGuided")) {
+                    try {
+                        mutationTargetImage = ImageRW.readImage(
+                                txtFitnessFunctionImagePath.getText(),
+                                ImageScreen.currentImageHeight,
+                                ImageScreen.currentImageWidth
+                        );
+                    } catch (IOException | IllegalArgumentException ex) {
+                        JOptionPane.showMessageDialog(
+                                GAParametersPanel.this,
+                                "Unable to load mutation target: " + ex.getMessage(),
+                                "GA Error",
+                                JOptionPane.ERROR_MESSAGE
+                        );
+                        return;
+                    }
+                }
+
+                MutationFunction mutationFunction = createMutationFunction(
+                        mutationFunctionOption,
+                        null,
+                        new Object[] {fitnessFunction, mutationTargetImage}
+                );
+
 
                 FitnessAdjustment fitnessAdjustment = new NormalisationAdjustment();
 
@@ -503,7 +547,7 @@ public class GAParametersPanel extends JPanel {
 
     public MutationFunction createMutationFunction(String functionName, String[] parameters, Object[] refs) {
         if(functionName.equals(MUTATION_FUNCTION_RANDOM_PIXELS_RANDOMIZATION)) {
-            MutationFunction mutationFunction = new RandomPixelsMutation(ImageScreen.currentImageHeight, ImageScreen.currentImageWidth); // TODO: why does this constructor require dimensions anyway?
+            MutationFunction mutationFunction = new RandomPixelsMutation(1.0, 0.1); // TODO: why does this constructor require dimensions anyway?
             return mutationFunction;
         }
         if(functionName.equals(MUTATION_FUNCTION_RANDOM_PIXELS_ADJUSTMENT)) {
@@ -527,6 +571,26 @@ public class GAParametersPanel extends JPanel {
             mutationFunction.makeNoHarm(fitnessFunction);
             return mutationFunction;
         }
+
+        if (functionName.equals(MUTATION_FUNCTION_TARGET_GUIDED)) {
+
+            BitMapImage targetImage = (BitMapImage) refs[1];
+
+            if (targetImage == null) {
+                throw new IllegalArgumentException(
+                        "Target Guided Mutation requires a target image"
+                );
+            }
+
+            return new TargetGuidedMutation(
+                    1.0,
+                    0.1,
+                    targetImage,
+                    ImageScreen.currentImageHeight,
+                    ImageScreen.currentImageWidth
+            );
+        }
+
         System.out.println("Function not found: " + functionName); // TODO: maybe replace with an exception
         return null;
     }
