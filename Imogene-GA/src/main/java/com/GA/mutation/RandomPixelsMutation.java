@@ -31,23 +31,77 @@ public class RandomPixelsMutation extends MutationFunction {
         this.mutationPixelProbability = mutationPixelProbability;
     }
 
-    protected IndividualImage mutationAttempt(IndividualImage individualImage) {
-        int[][][] rgb = individualImage.getImage().getRgb();
-        int[][][] rgbMutated = individualImage.copy().getImage().getRgb(); // TODO: strange implementation
 
-        if(Util.rng.nextDouble(1.0) > mutationProbability)
-            return new IndividualImage(new BitMapImage(rgbMutated));
+    public IndividualImage mutateFreshChild(IndividualImage child) {
 
-        for(int y = 0; y < rgb.length; y++) {
-            for(int x = 0; x < rgb[0].length; x++) {
-                if(Util.rng.nextDouble() < mutationPixelProbability) {
-                    rgbMutated[y][x][0] = Util.rng.nextInt(256);
-                    rgbMutated[y][x][1] = Util.rng.nextInt(256);
-                    rgbMutated[y][x][2] = Util.rng.nextInt(256);
+        // Use the original implementation for advanced mutations
+        if (greedy || doNoHarm) {
+            return mutate(child);
+        }
+
+        // Mutation is optional
+        if (Util.rng.nextDouble() >= mutationProbability) {
+            return child;
+        }
+
+        // Modify the existing child rather than copying it
+        int[][][] rgb = child.getImage().getRgb();
+
+        for (int y = 0; y < rgb.length; y++) {
+            for (int x = 0; x < rgb[y].length; x++) {
+
+                if (Util.rng.nextDouble() < mutationPixelProbability) {
+                    int[] pixel = rgb[y][x];
+
+                    pixel[0] = Util.rng.nextInt(256);
+                    pixel[1] = Util.rng.nextInt(256);
+                    pixel[2] = Util.rng.nextInt(256);
                 }
             }
         }
 
-        return new IndividualImage(new BitMapImage(rgbMutated));
+        return child;
     }
+
+
+
+
+    @Override
+    protected IndividualImage mutationAttempt(IndividualImage individualImage) {
+
+        int[][][] original = individualImage.getImage().getRgb();
+
+        int height = original.length;
+        int width = original[0].length;
+
+        int[][][] mutated = new int[height][width][3];
+
+        boolean shouldMutate =
+                Util.rng.nextDouble() <= mutationProbability;
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+
+                int[] source = original[y][x];
+                int[] target = mutated[y][x];
+
+                if (shouldMutate &&
+                        Util.rng.nextDouble() < mutationPixelProbability) {
+
+                    target[0] = Util.rng.nextInt(256);
+                    target[1] = Util.rng.nextInt(256);
+                    target[2] = Util.rng.nextInt(256);
+
+                } else {
+
+                    target[0] = source[0];
+                    target[1] = source[1];
+                    target[2] = source[2];
+                }
+            }
+        }
+
+        return new IndividualImage(new BitMapImage(mutated));
+    }
+
 }

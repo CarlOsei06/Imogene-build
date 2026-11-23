@@ -38,7 +38,7 @@ public class LeftSidebar extends JPanel {
     private final JButton btnHueOntoSaturation;
     private final JButton btnSaturationOntoLightness;
     private final JButton btnLightnessOntoHue;
-
+    private final JButton loadImage;
     private final JButton resizeImage;
 
     public LeftSidebar() {
@@ -46,8 +46,12 @@ public class LeftSidebar extends JPanel {
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
+        loadImage = new JButton("Load Image");
+        loadImage.addActionListener(e -> TopMenuBar.getInstance().loadImageFromFile());
+
         resizeImage = new JButton("Resize Image");
         resizeImage.addActionListener(e -> showResizeDialog());
+
 
         JLabel lblGeneration = new JLabel("Generation");
         generateRandom = new JButton("Generate Random");
@@ -327,7 +331,8 @@ public class LeftSidebar extends JPanel {
             }
         });
 
-        // Generation section
+        // Image controls
+        add(loadImage);
         add(resizeImage);
         add(Box.createVerticalStrut(10));
         add(new JSeparator(SwingConstants.HORIZONTAL));
@@ -366,6 +371,7 @@ public class LeftSidebar extends JPanel {
 
         // Center all buttons and labels of the left sidebar
         lblGeneration.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loadImage.setAlignmentX(Component.CENTER_ALIGNMENT);
         resizeImage.setAlignmentX(Component.CENTER_ALIGNMENT);
         generateRandom.setAlignmentX(Component.CENTER_ALIGNMENT);
         generateColour.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -389,6 +395,7 @@ public class LeftSidebar extends JPanel {
 
         // Set all button widths to full width of the left sidebar
         generateRandom.setMaximumSize(new Dimension(Integer.MAX_VALUE, generateRandom.getPreferredSize().height));
+        loadImage.setMaximumSize(new Dimension(Integer.MAX_VALUE, loadImage.getPreferredSize().height));
         resizeImage.setMaximumSize(new Dimension(Integer.MAX_VALUE, resizeImage.getPreferredSize().height));
         generateColour.setMaximumSize(new Dimension(Integer.MAX_VALUE, generateColour.getPreferredSize().height));
         filterGrayscale.setMaximumSize(new Dimension(Integer.MAX_VALUE, filterGrayscale.getPreferredSize().height));

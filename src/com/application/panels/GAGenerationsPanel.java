@@ -46,6 +46,7 @@ public class GAGenerationsPanel extends JPanel {
     private JButton btnPrevGen;
     private JButton btnNextGen;
     private JButton btnLatestGen;
+    private JButton btnCompareGenerations;
     private JLabel lbGenerationInfo;
     private boolean isGARunning = false;
     private boolean updatingHistoryControls = false;
@@ -296,6 +297,28 @@ public class GAGenerationsPanel extends JPanel {
         btnNextGen = new JButton(">");
         btnLatestGen = new JButton(">>");
 
+        btnCompareGenerations = new JButton("Show Starting Generation");
+
+        btnCompareGenerations.addActionListener(e -> {
+
+            List<IndividualImage> history = getGaHistory();
+
+            if (history.size() < 2 || isGARunning) {
+                return;
+            }
+
+            int firstGeneration = 0;
+            int latestGeneration = history.size() - 1;
+
+            // Toggle between the first and latest generations
+            if (navigator.getIndex() == firstGeneration) {
+                showGeneration(latestGeneration);
+            } else {
+                showGeneration(firstGeneration);
+            }
+        });
+
+
         btnFirstGen.setToolTipText("First Generation");
         btnPrevGen.setToolTipText("Previous Generation");
         btnNextGen.setToolTipText("Next Generation");
@@ -335,6 +358,7 @@ public class GAGenerationsPanel extends JPanel {
         add(lbHistory);
         add(sldGeneration);
         add(pGANavButtons);
+        add(btnCompareGenerations);
         add(lbGenerationInfo);
 
 
@@ -346,6 +370,15 @@ public class GAGenerationsPanel extends JPanel {
         statusLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         btnReset.setAlignmentX(Component.CENTER_ALIGNMENT);
         btnSaveAsGif.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        btnCompareGenerations.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        btnCompareGenerations.setMaximumSize(
+                new Dimension(
+                        Integer.MAX_VALUE,
+                        btnCompareGenerations.getPreferredSize().height
+                )
+        );
 
         lblGenerations.setMaximumSize(new Dimension(Integer.MAX_VALUE, lblGenerations.getPreferredSize().height));
         txtGenerations.setMaximumSize(new Dimension(Integer.MAX_VALUE, txtGenerations.getPreferredSize().height));
@@ -447,6 +480,8 @@ public class GAGenerationsPanel extends JPanel {
         btnPrevGen.setEnabled(hasHistory && navigator.hasPrevious());
         btnNextGen.setEnabled(hasHistory && navigator.hasNext());
         btnLatestGen.setEnabled(hasHistory && navigator.hasNext());
+        btnCompareGenerations.setEnabled( enabled && !navigator.isEmpty() && navigator.getSize() > 1 );
+        btnCompareGenerations.setText( navigator.getIndex() == 0 ? "Show Latest Generation" : "Show Starting Generation" );
     }
 
     public static void updateStatusString() {

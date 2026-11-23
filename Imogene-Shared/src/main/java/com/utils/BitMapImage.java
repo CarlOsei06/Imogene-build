@@ -20,12 +20,14 @@ public class BitMapImage {
     }
 
     public BitMapImage copy() {
-        int[][][] copiedRgb = new int[height][width][3];
+        int[][][] copiedRgb = new int[height][width][];
+
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 copiedRgb[y][x] = rgb[y][x].clone();
             }
         }
+
         return new BitMapImage(copiedRgb);
     }
 
