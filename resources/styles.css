@@ -205,6 +205,38 @@ h1 {
     color: #c96850;
 }
 
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+}
+
+.topbar-actions .text-button,
+.topbar-actions .icon-button {
+    height: 34px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    background: var(--panel);
+}
+
+.topbar-actions .text-button {
+    padding: 0 8px;
+    font-size: 10px;
+}
+
+.topbar-actions .icon-button {
+    width: 34px;
+    padding: 0;
+    font-size: 16px;
+}
+
+.topbar-actions .icon-button:disabled,
+.topbar-actions .text-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
 .content {
     height: calc(100vh - 112px);
     display: grid;
@@ -367,6 +399,54 @@ input[type="file"] {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 7px;
+}
+
+.section-divider {
+    height: 1px;
+    margin: 4px 0 2px;
+    background: var(--line);
+}
+
+.ga-run-row {
+    display: grid;
+    grid-template-columns: minmax(80px, 1fr) repeat(3, auto);
+    align-items: end;
+    gap: 7px;
+}
+
+.ga-run-row label {
+    min-width: 80px;
+}
+
+.ga-run-row .secondary-button {
+    min-width: 54px;
+    height: 42px;
+}
+
+.ga-status,
+.ga-history-info {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.history-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+}
+
+.history-button {
+    height: 36px;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    background: transparent;
+}
+
+.history-button:disabled,
+.secondary-button:disabled {
+    opacity: 0.45;
+    cursor: default;
 }
 
 .secondary-button {

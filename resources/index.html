@@ -15,17 +15,17 @@
             </a>
 
             <nav class="nav" aria-label="Workspace sections">
-                <button class="nav-item active" type="button" data-view="generate">
+                <button class="nav-item active" type="button" data-view="ga">
                     <span>01</span>
-                    <b>Generate</b>
-                </button>
-                <button class="nav-item" type="button" data-view="ga">
-                    <span>02</span>
                     <b>Evolution</b>
                 </button>
                 <button class="nav-item" type="button" data-view="filters">
-                    <span>03</span>
+                    <span>02</span>
                     <b>Filters</b>
+                </button>
+                <button class="nav-item" type="button" data-view="resize">
+                    <span>03</span>
+                    <b>Resize</b>
                 </button>
             </nav>
 
@@ -48,9 +48,19 @@
             <header class="topbar">
                 <div>
                     <p class="eyebrow">IMAGE WORKSPACE</p>
-                    <h1 id="viewTitle">Generate</h1>
+                    <h1 id="viewTitle">Evolution</h1>
                 </div>
-                <div id="status" class="status" role="status" aria-live="polite">Ready</div>
+                <div class="topbar-actions">
+                    <button id="undoButton" class="icon-button" type="button" title="Undo" disabled>↶</button>
+                    <button id="redoButton" class="icon-button" type="button" title="Redo" disabled>↷</button>
+                    <button id="loadImageButton" class="text-button" type="button">Load</button>
+                    <button id="saveImageButton" class="text-button" type="button">Save image</button>
+                    <button id="openProjectButton" class="text-button" type="button">Open project</button>
+                    <button id="saveProjectButton" class="text-button" type="button">Save project</button>
+                    <input id="loadImageInput" type="file" accept="image/png,image/jpeg,image/bmp" hidden>
+                    <input id="openProjectInput" type="file" accept=".imogene" hidden>
+                    <div id="status" class="status" role="status" aria-live="polite">Ready</div>
+                </div>
             </header>
 
             <div class="content">
@@ -70,24 +80,23 @@
                 </section>
 
                 <aside class="control-panel">
-                    <section id="generateView" class="view-section active">
-                        <p class="section-label">GENERATION</p>
-                        <label>Width
-                            <input id="width" type="number" min="1" max="500" value="100">
+                    <section id="resizeView" class="view-section">
+                        <p class="section-label">RESIZE IMAGE</p>
+                        <div class="field-row">
+                            <label>Width
+                                <input id="resizeWidth" type="number" min="1" value="100">
+                            </label>
+                            <label>Height
+                                <input id="resizeHeight" type="number" min="1" value="100">
+                            </label>
+                        </div>
+                        <label>Scale factor
+                            <input id="resizeScale" type="number" min="1" value="6">
                         </label>
-                        <label>Height
-                            <input id="height" type="number" min="1" max="500" value="100">
-                        </label>
-                        <label>Type
-                            <select id="generationType">
-                                <option value="randomBitmap">Random pixels</option>
-                                <option value="randomColour">Random colour</option>
-                            </select>
-                        </label>
-                        <button id="generateButton" class="primary-button" type="button">Generate image</button>
+                        <button id="resizeButton" class="secondary-button" type="button">Resize image</button>
                     </section>
 
-                    <section id="gaView" class="view-section">
+                    <section id="gaView" class="view-section active">
                         <p class="section-label">GENETIC ALGORITHM</p>
                         <div class="field-row">
                             <label>Width
@@ -105,6 +114,9 @@
                                 <input id="elite" type="number" min="0" value="2">
                             </label>
                         </div>
+                        <label>Re-generation
+                            <input id="regeneration" type="number" min="0" value="2">
+                        </label>
                         <label>Generation
                             <select id="generationFunction">
                                 <option value="randomPixels">Random pixels</option>
@@ -129,6 +141,7 @@
                                 <option value="randomPixels">Random pixels</option>
                                 <option value="pixelAdjustments">Pixel adjustments</option>
                                 <option value="strong">Strong ensemble</option>
+                                <option value="targetGuided">Target guided</option>
                             </select>
                         </label>
                         <label>Fitness
@@ -149,6 +162,26 @@
                             <button id="bestGaButton" class="secondary-button" type="button">Best</button>
                             <button id="smoothGaButton" class="secondary-button" type="button">Smooth</button>
                         </div>
+                        <div class="ga-run-row">
+                            <label>Generations
+                                <input id="generationCount" type="number" min="1" max="10000" value="10">
+                            </label>
+                            <button id="runGaButton" class="secondary-button" type="button">Run</button>
+                            <button id="haltGaButton" class="secondary-button" type="button" disabled>Halt</button>
+                            <button id="resetGaButton" class="secondary-button" type="button">Reset</button>
+                        </div>
+                        <p id="gaStatus" class="ga-status">GA has not been initialised</p>
+                        <p class="section-label">GA HISTORY</p>
+                        <div class="history-row">
+                            <button id="firstGaButton" class="history-button" type="button" disabled>&lt;&lt;</button>
+                            <button id="prevGaButton" class="history-button" type="button" disabled>&lt;</button>
+                            <button id="nextGaButton" class="history-button" type="button" disabled>&gt;</button>
+                            <button id="latestGaButton" class="history-button" type="button" disabled>&gt;&gt;</button>
+                        </div>
+                        <input id="gaHistorySlider" type="range" min="1" max="1" value="1" disabled>
+                        <button id="compareGaButton" class="secondary-button" type="button" disabled>Show starting generation</button>
+                        <button id="saveGifButton" class="secondary-button" type="button" disabled>Save as GIF</button>
+                        <p id="gaHistoryInfo" class="ga-history-info">No generations available</p>
                     </section>
 
                     <section id="filtersView" class="view-section">
@@ -184,6 +217,13 @@
         const emptyState = document.getElementById("emptyState");
         const status = document.getElementById("status");
         let currentImage = null;
+        let undoHistory = [];
+        let redoHistory = [];
+        let gaHistory = [];
+        let gaHistoryIndex = -1;
+        let gaRunning = false;
+        let gaHaltRequested = false;
+        let upscaleFactor = 6;
 
         function setStatus(message, isError = false) {
             status.textContent = message;
@@ -199,13 +239,18 @@
             return text;
         }
 
-        function renderImage(rgb) {
+        function renderImage(rgb, recordHistory = true) {
             if (!Array.isArray(rgb) || rgb.length === 0 || !Array.isArray(rgb[0])) {
                 throw new Error("Invalid image data");
             }
 
             const height = rgb.length;
             const width = rgb[0].length;
+            if (recordHistory && currentImage) {
+                undoHistory.push(copyImage(currentImage));
+                if (undoHistory.length > 50) undoHistory.shift();
+                redoHistory = [];
+            }
             currentImage = rgb;
             canvas.width = width;
             canvas.height = height;
@@ -225,6 +270,21 @@
             context.putImageData(rendered, 0, 0);
             emptyState.hidden = true;
             document.getElementById("canvasDimensions").textContent = `${width} × ${height}`;
+            document.getElementById("resizeWidth").value = width;
+            document.getElementById("resizeHeight").value = height;
+            document.getElementById("resizeScale").value = upscaleFactor;
+            updateHistoryButtons();
+        }
+
+        function copyImage(rgb) {
+            return rgb.map(row => row.map(pixel => [...pixel]));
+        }
+
+        function updateHistoryButtons() {
+            document.getElementById("undoButton").disabled = undoHistory.length === 0;
+            document.getElementById("redoButton").disabled = redoHistory.length === 0;
+            document.getElementById("saveImageButton").disabled = !currentImage;
+            document.getElementById("saveProjectButton").disabled = !currentImage;
         }
 
         async function generateImage() {
@@ -304,12 +364,17 @@
             const width = Number(document.getElementById("gaWidth").value);
             const height = Number(document.getElementById("gaHeight").value);
             const fitness = document.getElementById("fitnessFunction").value;
+            const mutation = document.getElementById("mutationFunction").value;
+            if (mutation === "targetGuided" && fitness === "checkerboard") {
+                setStatus("Target guided mutation requires an image likeness fitness", true);
+                return;
+            }
             const params = new URLSearchParams({
                 width: String(width),
                 height: String(height),
                 population: document.getElementById("population").value,
                 elite: document.getElementById("elite").value,
-                regeneration: "2",
+                regeneration: document.getElementById("regeneration").value,
                 generationFunction: document.getElementById("generationFunction").value,
                 selectionFunction: document.getElementById("selectionFunction").value,
                 crossoverFunction: document.getElementById("crossoverFunction").value,
@@ -318,7 +383,7 @@
             });
 
             const options = {method: "POST"};
-            if (fitness !== "checkerboard") {
+            if (fitness !== "checkerboard" || mutation === "targetGuided") {
                 const file = document.getElementById("targetImage").files[0];
                 if (!file) {
                     setStatus("Choose a target image", true);
@@ -337,6 +402,11 @@
             setStatus("Starting evolution...");
             try {
                 await api(`/ga/start?${params}`, options);
+                gaInitialised = true;
+                gaHistory = [];
+                gaHistoryIndex = -1;
+                updateGaHistory();
+                document.getElementById("gaStatus").textContent = "GA has been initialised";
                 setStatus("GA ready");
             } catch (error) {
                 setStatus(error.message, true);
@@ -349,7 +419,13 @@
                 const response = await api(path, {
                     method: path === "/ga/best" ? "GET" : "POST"
                 });
-                renderImage(JSON.parse(response));
+                const rgb = JSON.parse(response);
+                renderImage(rgb, false);
+                if (path !== "/ga/best") {
+                    gaHistory.push(copyImage(rgb));
+                    gaHistoryIndex = gaHistory.length - 1;
+                    updateGaHistory();
+                }
                 setStatus("Evolution updated");
             } catch (error) {
                 setStatus(error.message, true);
@@ -358,12 +434,443 @@
 
         function clearCanvas() {
             currentImage = null;
+            undoHistory = [];
+            redoHistory = [];
             context.clearRect(0, 0, canvas.width, canvas.height);
             canvas.width = 400;
             canvas.height = 400;
             emptyState.hidden = false;
             document.getElementById("canvasDimensions").textContent = "— × —";
+            updateHistoryButtons();
             setStatus("Ready");
+        }
+
+        function undoImage() {
+            if (undoHistory.length === 0 || !currentImage) return;
+            redoHistory.push(copyImage(currentImage));
+            renderImage(undoHistory.pop(), false);
+            setStatus("Undo");
+        }
+
+        function redoImage() {
+            if (redoHistory.length === 0 || !currentImage) return;
+            undoHistory.push(copyImage(currentImage));
+            renderImage(redoHistory.pop(), false);
+            setStatus("Redo");
+        }
+
+        function resizeImage() {
+            if (!currentImage) {
+                setStatus("There is no image to resize", true);
+                return;
+            }
+            const w = Number(document.getElementById("resizeWidth").value);
+            const h = Number(document.getElementById("resizeHeight").value);
+            const s = Number(document.getElementById("resizeScale").value);
+            if (!Number.isInteger(w) || !Number.isInteger(h) || !Number.isInteger(s) || w <= 0 || h <= 0 || s <= 0) {
+                setStatus("Width, height, and scale must be positive whole numbers", true);
+                return;
+            }
+
+            upscaleFactor = s;
+            const source = document.createElement("canvas");
+            source.width = currentImage[0].length;
+            source.height = currentImage.length;
+            const sourceContext = source.getContext("2d");
+            const sourceData = sourceContext.createImageData(source.width, source.height);
+            for (let y = 0; y < source.height; y++) {
+                for (let x = 0; x < source.width; x++) {
+                    const sourceOffset = (y * source.width + x) * 4;
+                    sourceData.data[sourceOffset] = currentImage[y][x][0];
+                    sourceData.data[sourceOffset + 1] = currentImage[y][x][1];
+                    sourceData.data[sourceOffset + 2] = currentImage[y][x][2];
+                    sourceData.data[sourceOffset + 3] = 255;
+                }
+            }
+            sourceContext.putImageData(sourceData, 0, 0);
+
+            const target = document.createElement("canvas");
+            target.width = w;
+            target.height = h;
+            const targetContext = target.getContext("2d");
+            targetContext.drawImage(source, 0, 0, w, h);
+            const targetData = targetContext.getImageData(0, 0, w, h).data;
+            const resized = [];
+            for (let y = 0; y < h; y++) {
+                const row = [];
+                for (let x = 0; x < w; x++) {
+                    const offset = (y * w + x) * 4;
+                    row.push([targetData[offset], targetData[offset + 1], targetData[offset + 2]]);
+                }
+                resized.push(row);
+            }
+            renderImage(resized);
+            setStatus("Image resized");
+        }
+
+        function loadImage(file) {
+            if (gaInitialised) {
+                setStatus("Reset the GA before loading an image", true);
+                return;
+            }
+            const image = new Image();
+            const url = URL.createObjectURL(file);
+            image.onload = () => {
+                const width = currentImage ? currentImage[0].length : 100;
+                const height = currentImage ? currentImage.length : 100;
+                const target = document.createElement("canvas");
+                target.width = width;
+                target.height = height;
+                target.getContext("2d").drawImage(image, 0, 0, width, height);
+                const data = target.getContext("2d").getImageData(0, 0, width, height).data;
+                const rgb = [];
+                for (let y = 0; y < height; y++) {
+                    const row = [];
+                    for (let x = 0; x < width; x++) {
+                        const offset = (y * width + x) * 4;
+                        row.push([data[offset], data[offset + 1], data[offset + 2]]);
+                    }
+                    rgb.push(row);
+                }
+                URL.revokeObjectURL(url);
+                renderImage(rgb);
+                setStatus("Image loaded");
+            };
+            image.onerror = () => {
+                URL.revokeObjectURL(url);
+                setStatus("Unable to load image", true);
+            };
+            image.src = url;
+        }
+
+        function saveImage() {
+            if (!currentImage) {
+                setStatus("There is no image to save", true);
+                return;
+            }
+            canvas.toBlob(blob => {
+                if (!blob) {
+                    setStatus("Unable to create image", true);
+                    return;
+                }
+                downloadBlob(blob, "imogene.png");
+                setStatus("Image saved");
+            }, "image/png");
+        }
+
+        function downloadBlob(blob, name) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = name;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function saveProject() {
+            if (!currentImage) {
+                setStatus("There is no image to save", true);
+                return;
+            }
+            if (gaInitialised) {
+                setStatus("Reset the GA before saving a project", true);
+                return;
+            }
+            const blob = new Blob([createProjectBytes()], {type: "application/octet-stream"});
+            downloadBlob(blob, "imogene-project.imogene");
+            setStatus("Project saved");
+        }
+
+        function createProjectBytes() {
+            const undo = undoHistory;
+            const redo = redoHistory;
+            let total = 12 + 1 + 4 + 4;
+            const imageSize = image => image ? 1 + 4 + 4 + image.length * image[0].length * 3 * 4 : 1;
+            total += imageSize(currentImage);
+            total += 4 + undo.reduce((sum, image) => sum + imageSize(image), 0);
+            total += 4 + redo.reduce((sum, image) => sum + imageSize(image), 0);
+            const bytes = new ArrayBuffer(total);
+            const view = new DataView(bytes);
+            let offset = 0;
+            function writeInt(value) {
+                view.setInt32(offset, value, false);
+                offset += 4;
+            }
+            function writeImage(image) {
+                view.setUint8(offset, image ? 1 : 0);
+                offset++;
+                if (!image) return;
+                writeInt(image[0].length);
+                writeInt(image.length);
+                for (let y = 0; y < image.length; y++) {
+                    for (let x = 0; x < image[y].length; x++) {
+                        for (let channel = 0; channel < 3; channel++) {
+                            writeInt(image[y][x][channel]);
+                        }
+                    }
+                }
+            }
+            writeInt(0x494d504a);
+            writeInt(1);
+            writeInt(upscaleFactor);
+            writeImage(currentImage);
+            writeInt(undo.length);
+            [...undo].reverse().forEach(writeImage);
+            writeInt(redo.length);
+            [...redo].reverse().forEach(writeImage);
+            return bytes;
+        }
+
+        async function openProject(file) {
+            if (gaInitialised) {
+                setStatus("Reset the GA before opening a project", true);
+                return;
+            }
+            try {
+                const view = new DataView(await file.arrayBuffer());
+                let offset = 0;
+                function readInt() {
+                    if (offset + 4 > view.byteLength) throw new Error("Project file is incomplete");
+                    const value = view.getInt32(offset, false);
+                    offset += 4;
+                    return value;
+                }
+                function readImage() {
+                    if (offset >= view.byteLength) throw new Error("Project file is incomplete");
+                    const present = view.getUint8(offset++);
+                    if (!present) return null;
+                    const width = readInt();
+                    const height = readInt();
+                    if (width <= 0 || height <= 0 || width > 10000 || height > 10000) {
+                        throw new Error("Project contains invalid image dimensions");
+                    }
+                    const rgb = [];
+                    for (let y = 0; y < height; y++) {
+                        const row = [];
+                        for (let x = 0; x < width; x++) {
+                            const pixel = [];
+                            for (let channel = 0; channel < 3; channel++) {
+                                const value = readInt();
+                                if (value < 0 || value > 255) throw new Error("Project contains an invalid colour value");
+                                pixel.push(value);
+                            }
+                            row.push(pixel);
+                        }
+                        rgb.push(row);
+                    }
+                    return rgb;
+                }
+                function readImages() {
+                    const count = readInt();
+                    if (count < 0 || count > 1000) throw new Error("Project contains an invalid history size");
+                    const images = [];
+                    for (let i = 0; i < count; i++) images.push(readImage());
+                    return images;
+                }
+                if (readInt() !== 0x494d504a) throw new Error("Not an Imogene project file");
+                const version = readInt();
+                if (version !== 1) throw new Error(`Unsupported Imogene project version: ${version}`);
+                const scale = readInt();
+                if (scale <= 0) throw new Error("Project contains an invalid upscale factor");
+                const current = readImage();
+                const undo = readImages();
+                const redo = readImages();
+                if (!current) throw new Error("Project must contain a current image");
+                upscaleFactor = scale;
+                undoHistory = undo.filter(Boolean).reverse().map(copyImage);
+                redoHistory = redo.filter(Boolean).reverse().map(copyImage);
+                renderImage(copyImage(current), false);
+                setStatus("Project opened");
+            } catch (error) {
+                setStatus(error.message, true);
+            }
+        }
+
+        let gaInitialised = false;
+
+        function updateGaHistory() {
+            const slider = document.getElementById("gaHistorySlider");
+            const hasHistory = gaHistory.length > 0;
+            slider.max = String(Math.max(1, gaHistory.length));
+            slider.value = String(hasHistory ? gaHistoryIndex + 1 : 1);
+            slider.disabled = gaHistory.length < 2 || gaRunning;
+            document.getElementById("firstGaButton").disabled = !hasHistory || gaRunning || gaHistoryIndex === 0;
+            document.getElementById("prevGaButton").disabled = !hasHistory || gaRunning || gaHistoryIndex === 0;
+            document.getElementById("nextGaButton").disabled = !hasHistory || gaRunning || gaHistoryIndex >= gaHistory.length - 1;
+            document.getElementById("latestGaButton").disabled = !hasHistory || gaRunning || gaHistoryIndex >= gaHistory.length - 1;
+            document.getElementById("compareGaButton").disabled = gaHistory.length < 2 || gaRunning;
+            document.getElementById("saveGifButton").disabled = gaHistory.length === 0;
+            document.getElementById("gaHistoryInfo").textContent = hasHistory
+                ? `Generation ${gaHistoryIndex + 1} / ${gaHistory.length}`
+                : "No generations available";
+            document.getElementById("compareGaButton").textContent =
+                gaHistoryIndex === 0 ? "Show latest generation" : "Show starting generation";
+        }
+
+        function showGaGeneration(index) {
+            if (gaRunning || gaHistory.length === 0) return;
+            gaHistoryIndex = Math.max(0, Math.min(index, gaHistory.length - 1));
+            renderImage(copyImage(gaHistory[gaHistoryIndex]), false);
+            updateGaHistory();
+        }
+
+        async function runGa() {
+            if (!gaInitialised) {
+                setStatus("Start the GA before running generations", true);
+                return;
+            }
+            const count = Number(document.getElementById("generationCount").value);
+            if (!Number.isInteger(count) || count <= 0) {
+                setStatus("Generation count must be a positive whole number", true);
+                return;
+            }
+            gaRunning = true;
+            gaHaltRequested = false;
+            document.getElementById("runGaButton").disabled = true;
+            document.getElementById("haltGaButton").disabled = false;
+            document.getElementById("resetGaButton").disabled = true;
+
+            for (let i = 0; i < count && !gaHaltRequested; i++) {
+                document.getElementById("gaStatus").textContent =
+                    `Running, generation ${i + 1}/${count}`;
+                setStatus(`Running generation ${i + 1}/${count}`);
+                try {
+                    await runGaAction("/ga/step", false);
+                } catch (error) {
+                    gaHaltRequested = true;
+                    setStatus(error.message, true);
+                }
+            }
+
+            gaRunning = false;
+            document.getElementById("runGaButton").disabled = false;
+            document.getElementById("haltGaButton").disabled = true;
+            document.getElementById("resetGaButton").disabled = false;
+            document.getElementById("gaStatus").textContent =
+                gaHaltRequested ? "Stopped" : `Finished after ${count} generations`;
+            updateGaHistory();
+        }
+
+        function quantize(pixel) {
+            const r = Math.round(pixel[0] / 255 * 7);
+            const g = Math.round(pixel[1] / 255 * 7);
+            const b = Math.round(pixel[2] / 255 * 3);
+            return (r << 5) | (g << 2) | b;
+        }
+
+        function encodeGif(frames) {
+            if (!frames.length) throw new Error("No generated images available");
+            const width = frames[0][0].length;
+            const height = frames[0].length;
+            if (width > 65535 || height > 65535) throw new Error("GIF dimensions are too large");
+            const bytes = [];
+            const text = value => [...value].forEach(char => bytes.push(char.charCodeAt(0)));
+            const word = value => {
+                bytes.push(value & 255);
+                bytes.push((value >> 8) & 255);
+            };
+            text("GIF89a");
+            word(width);
+            word(height);
+            bytes.push(0xf7, 0, 0);
+            for (let i = 0; i < 256; i++) {
+                bytes.push(Math.round(((i >> 5) & 7) * 255 / 7));
+                bytes.push(Math.round(((i >> 2) & 7) * 255 / 7));
+                bytes.push(Math.round((i & 3) * 255 / 3));
+            }
+            text("\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00");
+
+            for (const frame of frames) {
+                bytes.push(0x21, 0xf9, 4, 0x04, 0x05, 0, 0, 0);
+                bytes.push(0x2c);
+                word(0); word(0); word(width); word(height); bytes.push(0);
+                const indexed = [];
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) indexed.push(quantize(frame[y][x]));
+                }
+                const compressed = lzwEncode(indexed);
+                bytes.push(8);
+                for (let i = 0; i < compressed.length; i += 255) {
+                    const block = compressed.slice(i, i + 255);
+                    bytes.push(block.length);
+                    bytes.push(...block);
+                }
+                bytes.push(0);
+            }
+            bytes.push(0x3b);
+            return new Uint8Array(bytes);
+        }
+
+        function lzwEncode(indexed) {
+            const clearCode = 256;
+            const endCode = 257;
+            let codeSize = 9;
+            let nextCode = 258;
+            let dictionary = new Map();
+            const reset = () => {
+                dictionary = new Map();
+                codeSize = 9;
+                nextCode = 258;
+            };
+            let prefix = indexed[0];
+            const output = [];
+            let current = 0;
+            let bits = 0;
+            function writeCode(code) {
+                current |= code << bits;
+                bits += codeSize;
+                while (bits >= 8) {
+                    output.push(current & 255);
+                    current >>>= 8;
+                    bits -= 8;
+                }
+            }
+            writeCode(clearCode);
+            for (let i = 1; i < indexed.length; i++) {
+                const currentValue = indexed[i];
+                const key = `${prefix}:${currentValue}`;
+                if (dictionary.has(key)) {
+                    prefix = dictionary.get(key);
+                } else {
+                    writeCode(prefix);
+                    if (nextCode < 4096) {
+                        dictionary.set(key, nextCode++);
+                        if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+                    } else {
+                        writeCode(clearCode);
+                        reset();
+                    }
+                    prefix = currentValue;
+                }
+            }
+            writeCode(prefix);
+            writeCode(endCode);
+            if (bits > 0) output.push(current & 255);
+            return output;
+        }
+
+        function saveGif() {
+            try {
+                const blob = new Blob([encodeGif(gaHistory)], {type: "image/gif"});
+                downloadBlob(blob, "imogene-evolution.gif");
+                setStatus("GIF saved");
+            } catch (error) {
+                setStatus(error.message, true);
+            }
+        }
+
+        function resetGa() {
+            gaInitialised = false;
+            gaRunning = false;
+            gaHaltRequested = true;
+            gaHistory = [];
+            gaHistoryIndex = -1;
+            document.getElementById("gaStatus").textContent = "GA has not been initialised";
+            document.getElementById("runGaButton").disabled = false;
+            document.getElementById("haltGaButton").disabled = true;
+            document.getElementById("resetGaButton").disabled = false;
+            updateGaHistory();
+            setStatus("GA reset");
         }
 
         function setTheme(theme) {
@@ -377,13 +884,44 @@
             localStorage.setItem("imogene-theme", theme);
         }
 
-        document.getElementById("generateButton").addEventListener("click", generateImage);
         document.getElementById("filterButton").addEventListener("click", applyFilter);
         document.getElementById("startGaButton").addEventListener("click", startGa);
         document.getElementById("stepGaButton").addEventListener("click", () => runGaAction("/ga/step"));
         document.getElementById("bestGaButton").addEventListener("click", () => runGaAction("/ga/best"));
         document.getElementById("smoothGaButton").addEventListener("click", () => runGaAction("/ga/smooth"));
         document.getElementById("clearButton").addEventListener("click", clearCanvas);
+        document.getElementById("undoButton").addEventListener("click", undoImage);
+        document.getElementById("redoButton").addEventListener("click", redoImage);
+        document.getElementById("resizeButton").addEventListener("click", resizeImage);
+        document.getElementById("loadImageButton").addEventListener("click", () => document.getElementById("loadImageInput").click());
+        document.getElementById("loadImageInput").addEventListener("change", event => {
+            if (event.target.files[0]) loadImage(event.target.files[0]);
+            event.target.value = "";
+        });
+        document.getElementById("saveImageButton").addEventListener("click", saveImage);
+        document.getElementById("openProjectButton").addEventListener("click", () => document.getElementById("openProjectInput").click());
+        document.getElementById("openProjectInput").addEventListener("change", event => {
+            if (event.target.files[0]) openProject(event.target.files[0]);
+            event.target.value = "";
+        });
+        document.getElementById("saveProjectButton").addEventListener("click", saveProject);
+        document.getElementById("runGaButton").addEventListener("click", runGa);
+        document.getElementById("haltGaButton").addEventListener("click", () => {
+            gaHaltRequested = true;
+            document.getElementById("gaStatus").textContent = "Stopping...";
+        });
+        document.getElementById("resetGaButton").addEventListener("click", resetGa);
+        document.getElementById("firstGaButton").addEventListener("click", () => showGaGeneration(0));
+        document.getElementById("prevGaButton").addEventListener("click", () => showGaGeneration(gaHistoryIndex - 1));
+        document.getElementById("nextGaButton").addEventListener("click", () => showGaGeneration(gaHistoryIndex + 1));
+        document.getElementById("latestGaButton").addEventListener("click", () => showGaGeneration(gaHistory.length - 1));
+        document.getElementById("gaHistorySlider").addEventListener("input", event =>
+            showGaGeneration(Number(event.target.value) - 1));
+        document.getElementById("compareGaButton").addEventListener("click", () => {
+            if (gaHistoryIndex === 0) showGaGeneration(gaHistory.length - 1);
+            else showGaGeneration(0);
+        });
+        document.getElementById("saveGifButton").addEventListener("click", saveGif);
 
         document.getElementById("themeButton").addEventListener("click", () => {
             setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
@@ -397,7 +935,7 @@
                 const view = button.dataset.view;
                 document.getElementById(`${view}View`).classList.add("active");
                 document.getElementById("viewTitle").textContent =
-                    view === "ga" ? "Evolution" : view === "filters" ? "Filters" : "Generate";
+                    view === "ga" ? "Evolution" : view === "filters" ? "Filters" : "Resize";
             });
         });
 

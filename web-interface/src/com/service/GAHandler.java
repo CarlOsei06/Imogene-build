@@ -295,7 +295,25 @@ public class GAHandler implements HttpHandler {
 
             case "randomPixels":
                 builder.setMutationFunction(
-                        new RandomPixelsMutation(height, width)
+                        new RandomPixelsMutation(1.0, 0.1)
+                );
+                break;
+
+            case "targetGuided":
+                if (targetImage == null) {
+                    throw new IllegalArgumentException(
+                            "Target Guided Mutation requires a target image"
+                    );
+                }
+
+                builder.setMutationFunction(
+                        new TargetGuidedMutation(
+                                1.0,
+                                0.1,
+                                targetImage,
+                                height,
+                                width
+                        )
                 );
                 break;
 
