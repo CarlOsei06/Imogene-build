@@ -9,6 +9,7 @@
         <module name="imogene-ga" />
         <module name="imogene-shared" />
         <module name="imogene-gen" />
+        <module name="imogene-web-interface" />
         <module name="comp6003" />
       </profile>
     </annotationProcessing>

@@ -37,22 +37,31 @@ public final class ProjectFile {
     }
 
     public static void save(Path path) throws IOException {
+        // A project must have a destination file.
         if (path == null) {
             throw new IllegalArgumentException("Project path must not be null");
         }
+
+        // Running GA state is not persisted, so require it to be reset first.
         if (ImageScreen.currentGA != null) {
             throw new IllegalStateException(
                     "Reset the genetic algorithm before saving a project");
         }
 
-        // Copy the state first so writing the file cannot alter the live editor.
+        // Capture independent copies so later edits cannot change the saved state.
         ImageScreen.ProjectState state = ImageScreen.captureProjectState();
+
+        // Use a buffered binary stream to write the project data efficiently.
         try (DataOutputStream output = new DataOutputStream(
                 new BufferedOutputStream(Files.newOutputStream(path)))) {
-            // Header and display settings are written before image data.
+            // Write the file header so the loader can identify and validate it.
             output.writeInt(MAGIC);
             output.writeInt(VERSION);
+
+            // Preserve how the image was displayed in the editor.
             output.writeInt(state.upscaleFactor());
+
+            // Store the current image and both history stacks.
             writeImage(output, state.currentImage());
             writeImages(output, state.undoHistory());
             writeImages(output, state.redoHistory());
@@ -60,6 +69,7 @@ public final class ProjectFile {
     }
 
     public static void load(Path path) throws IOException {
+        // A project must be loaded from a specific file.
         if (path == null) {
             throw new IllegalArgumentException("Project path must not be null");
         }
@@ -67,30 +77,36 @@ public final class ProjectFile {
         ImageScreen.ProjectState state;
         try (DataInputStream input = new DataInputStream(
                 new BufferedInputStream(Files.newInputStream(path)))) {
+            // Confirm that the file was created by Imogene.
             if (input.readInt() != MAGIC) {
                 throw new IOException("Not an Imogene project file");
             }
+
+            // Reject file layouts that this version of Imogene does not support.
             int version = input.readInt();
             if (version != VERSION) {
                 throw new IOException("Unsupported Imogene project version: " + version);
             }
 
+            // Restore and validate the display scale saved with the project.
             int upscaleFactor = input.readInt();
             if (upscaleFactor <= 0) {
                 throw new IOException("Project contains an invalid upscale factor");
             }
 
-            // Read into temporary objects. The editor is changed only after the
-            // entire file has been validated successfully.
+            // Read all project data into temporary objects. The live editor is
+            // changed only after the complete file has been validated.
             BitMapImage currentImage = readImage(input);
             List<BitMapImage> undoHistory = readImages(input);
             List<BitMapImage> redoHistory = readImages(input);
             state = new ImageScreen.ProjectState(
                     currentImage, undoHistory, redoHistory, upscaleFactor);
         } catch (EOFException e) {
+            // A premature end of file means the project is incomplete.
             throw new IOException("Project file is incomplete", e);
         }
 
+        // Apply the validated state and refresh the editor display and histories.
         ImageScreen.restoreProjectState(state);
     }
 
@@ -105,6 +121,7 @@ public final class ProjectFile {
     }
 
     private static List<BitMapImage> readImages(DataInputStream input) throws IOException {
+        // Read the number of stored images so the history boundary is known.
         int count = input.readInt();
         if (count < 0 || count > MAX_IMAGES) {
             throw new IOException("Project contains an invalid history size");
@@ -112,6 +129,7 @@ public final class ProjectFile {
 
         List<BitMapImage> images = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
+            // Reconstruct each image in the history stack.
             images.add(readImage(input));
         }
         return images;
@@ -140,18 +158,21 @@ public final class ProjectFile {
     }
 
     private static BitMapImage readImage(DataInputStream input) throws IOException {
+        // The flag supports optional image values in the file format.
         if (!input.readBoolean()) {
             return null;
         }
 
         int width = input.readInt();
         int height = input.readInt();
+        // Protect against invalid dimensions and excessively large allocations.
         if (width <= 0 || height <= 0
                 || width > MAX_DIMENSION || height > MAX_DIMENSION) {
             throw new IOException("Project contains invalid image dimensions");
         }
 
         int[][][] rgb = new int[height][width][3];
+        // Read each pixel row by row, validating every RGB channel.
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 for (int channel = 0; channel < 3; channel++) {

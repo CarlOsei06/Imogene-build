@@ -15,6 +15,7 @@
         <module>../Imogene-Gen</module>
         <module>../Imogene-GA</module>
         <module>..</module>
+        <module>../web-interface</module>
     </modules>
 
 </project>

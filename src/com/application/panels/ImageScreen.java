@@ -30,7 +30,7 @@ public class ImageScreen extends JPanel {
     public static GeneticAlgorithm currentGA;
     public static boolean halt;
 
-    // Undo/redo history only for user edits
+    // Store previous image copies so user edits can be undone or redone.
     public static final int MAX_UNDO_HISTORY = 50; // TODO get moved to a config file
     private static final Deque<BitMapImage> undoHistory = new ArrayDeque<>();
     private static final Deque<BitMapImage> redoHistory = new ArrayDeque<>();
@@ -55,19 +55,22 @@ public class ImageScreen extends JPanel {
         return copies;
     }
 
-    // Replace the displayed image and record the previous state for undo.
+    // Record a new edit by saving the current image before displaying the new one.
     public static void setImage(BitMapImage image) {
         if (image == null) {
             return;
         }
 
         if (currentImage != null) {
+            // Keep an independent copy so future edits cannot change history.
             undoHistory.push(currentImage.copy());
             while(undoHistory.size() > MAX_UNDO_HISTORY) {
+                // Discard the oldest state when the history limit is reached.
                 undoHistory.removeLast();
             }
         }
 
+        // A new edit creates a new path, so older redo states are no longer valid.
         redoHistory.clear();
         displayImage(image);
     }
@@ -81,6 +84,7 @@ public class ImageScreen extends JPanel {
     }
 
     public static void clearHistory() {
+        // GA generations and other reset points should not leave old edit states.
         undoHistory.clear();
         redoHistory.clear();
         notifyHistoryListeners();
@@ -104,10 +108,12 @@ public class ImageScreen extends JPanel {
     }
 
     public static boolean canUndo() {
+        // Undo is available only when a previous image state exists.
         return currentImage != null && !undoHistory.isEmpty();
     }
 
     public static boolean canRedo() {
+        // Redo is available only when an undone image state exists.
         return currentImage != null && !redoHistory.isEmpty();
     }
 
@@ -197,7 +203,7 @@ public class ImageScreen extends JPanel {
         }
     }
 
-    // Restore the previous image state and preserve the current state for redo.
+    // Move the current image to redo, then restore the latest undo state.
     public static void undo() {
         if(canUndo()) {
             redoHistory.push(currentImage.copy());
@@ -205,7 +211,7 @@ public class ImageScreen extends JPanel {
         }
     }
 
-    // Reapply an image state that was previously undone.
+    // Move the current image back to undo, then reapply the latest redo state.
     public static void redo() {
         if(canRedo()) {
             undoHistory.push(currentImage.copy());

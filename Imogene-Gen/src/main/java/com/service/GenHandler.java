@@ -110,6 +110,32 @@ public final class GenHandler implements HttpHandler {
         if (colon < 0 || firstQuote < 0 || secondQuote < 0) {
             return null;
         }
-        return json.substring(firstQuote + 1, secondQuote);
+
+        StringBuilder value = new StringBuilder();
+        boolean escaped = false;
+        for (int i = firstQuote + 1; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (escaped) {
+                if (c == '"' || c == '\\') {
+                    value.append(c);
+                } else if (c == 'n') {
+                    value.append('\n');
+                } else if (c == 'r') {
+                    value.append('\r');
+                } else if (c == 't') {
+                    value.append('\t');
+                } else {
+                    value.append(c);
+                }
+                escaped = false;
+            } else if (c == '\\') {
+                escaped = true;
+            } else if (c == '"') {
+                break;
+            } else {
+                value.append(c);
+            }
+        }
+        return value.toString();
     }
 }

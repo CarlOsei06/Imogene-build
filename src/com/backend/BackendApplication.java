@@ -13,6 +13,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class BackendApplication {
 
@@ -22,6 +24,7 @@ public class BackendApplication {
 
         // Assign handlers to endpoints
         server.createContext("/", new RootHandler());
+        server.createContext("/styles.css", new StylesHandler());
         GAProxyHandler.GenProxyHandler genHandler =
                 new GAProxyHandler.GenProxyHandler();
         server.createContext("/generate", genHandler);
@@ -45,17 +48,24 @@ public class BackendApplication {
     static class RootHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
+            byte[] response = null;
+            Path file = Path.of("resources", "index.html");
 
-            InputStream input = BackendApplication.class
-                    .getResourceAsStream("/index.html");
+            if (Files.isRegularFile(file)) {
+                response = Files.readAllBytes(file);
+            } else {
+                try (InputStream input = BackendApplication.class
+                        .getResourceAsStream("/index.html")) {
+                    if (input != null) {
+                        response = input.readAllBytes();
+                    }
+                }
+            }
 
-            if (input == null) {
+            if (response == null) {
                 exchange.sendResponseHeaders(404, -1);
                 return;
             }
-
-            byte[] response = input.readAllBytes();
-            input.close();
 
             exchange.getResponseHeaders().set(
                     "Content-Type", "text/html; charset=UTF-8"
@@ -63,6 +73,41 @@ public class BackendApplication {
 
             exchange.sendResponseHeaders(200, response.length);
 
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(response);
+            }
+        }
+    }
+
+    static class StylesHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            byte[] response = null;
+            Path file = Path.of("resources", "styles.css");
+
+            if (Files.isRegularFile(file)) {
+                response = Files.readAllBytes(file);
+            } else {
+                try (InputStream input = BackendApplication.class
+                        .getResourceAsStream("/styles.css")) {
+                    if (input != null) {
+                        response = input.readAllBytes();
+                    }
+                }
+            }
+
+            if (response == null) {
+                exchange.sendResponseHeaders(404, -1);
+                return;
+            }
+
+            exchange.getResponseHeaders().set(
+                    "Content-Type", "text/css; charset=UTF-8"
+            );
+            exchange.getResponseHeaders().set(
+                    "Cache-Control", "no-store"
+            );
+            exchange.sendResponseHeaders(200, response.length);
             try (OutputStream os = exchange.getResponseBody()) {
                 os.write(response);
             }
