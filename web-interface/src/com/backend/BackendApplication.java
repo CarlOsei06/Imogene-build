@@ -25,6 +25,7 @@ public class BackendApplication {
         // Assign handlers to endpoints
         server.createContext("/", new RootHandler());
         server.createContext("/styles.css", new StylesHandler());
+        server.createContext("/gifenc.esm.js", new GifEncHandler());
         GAProxyHandler.GenProxyHandler genHandler =
                 new GAProxyHandler.GenProxyHandler();
         server.createContext("/generate", genHandler);
@@ -79,6 +80,34 @@ public class BackendApplication {
 
             exchange.sendResponseHeaders(200, response.length);
 
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(response);
+            }
+        }
+    }
+
+    static class GifEncHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            Path file = Path.of("resources", "gifenc.esm.js");
+            if (!Files.isRegularFile(file)) {
+                file = Path.of("web-interface", "resources", "gifenc.esm.js");
+            }
+            if (!Files.isRegularFile(file)) {
+                file = Path.of("..", "resources", "gifenc.esm.js");
+            }
+
+            if (!Files.isRegularFile(file)) {
+                exchange.sendResponseHeaders(404, -1);
+                return;
+            }
+
+            byte[] response = Files.readAllBytes(file);
+            exchange.getResponseHeaders().set(
+                    "Content-Type", "text/javascript; charset=UTF-8"
+            );
+            exchange.getResponseHeaders().set("Cache-Control", "no-store");
+            exchange.sendResponseHeaders(200, response.length);
             try (OutputStream os = exchange.getResponseBody()) {
                 os.write(response);
             }

@@ -752,6 +752,8 @@
         }
 
         function quantize(pixel) {
+            // Convert each RGB channel to the 3-3-2 palette: 8 red values,
+            // 8 green values, and 4 blue values (256 colours in total).
             const r = Math.round(pixel[0] / 255 * 7);
             const g = Math.round(pixel[1] / 255 * 7);
             const b = Math.round(pixel[2] / 255 * 3);
@@ -759,11 +761,13 @@
         }
 
         function encodeGif(frames) {
+            // GIF89a supports an image width and height stored in 16-bit fields.
             if (!frames.length) throw new Error("No generated images available");
             const width = frames[0][0].length;
             const height = frames[0].length;
             if (width > 65535 || height > 65535) throw new Error("GIF dimensions are too large");
             const bytes = [];
+            // Write ASCII text and little-endian 16-bit GIF header fields.
             const text = value => [...value].forEach(char => bytes.push(char.charCodeAt(0)));
             const word = value => {
                 bytes.push(value & 255);
@@ -772,6 +776,7 @@
             text("GIF89a");
             word(width);
             word(height);
+            // Package the fixed 256-colour palette and repeat the animation.
             bytes.push(0xf7, 0, 0);
             for (let i = 0; i < 256; i++) {
                 bytes.push(Math.round(((i >> 5) & 7) * 255 / 7));
@@ -781,9 +786,11 @@
             text("\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00");
 
             for (const frame of frames) {
+                // Add a graphics-control block and image descriptor for this frame.
                 bytes.push(0x21, 0xf9, 4, 0x04, 0x05, 0, 0, 0);
                 bytes.push(0x2c);
                 word(0); word(0); word(width); word(height); bytes.push(0);
+                // Map RGB pixels to palette indexes, then LZW-compress the indexes.
                 const indexed = [];
                 for (let y = 0; y < height; y++) {
                     for (let x = 0; x < width; x++) indexed.push(quantize(frame[y][x]));
@@ -802,6 +809,8 @@
         }
 
         function lzwEncode(indexed) {
+            // GIF data is LZW-compressed: clear/end codes reset or finish the
+            // dictionary, while the remaining codes encode repeated pixel patterns.
             const clearCode = 256;
             const endCode = 257;
             let codeSize = 9;
@@ -851,6 +860,7 @@
 
         function saveGif() {
             try {
+                // Encode the complete GA history and package it as an image/gif blob.
                 const blob = new Blob([encodeGif(gaHistory)], {type: "image/gif"});
                 downloadBlob(blob, "imogene-evolution.gif");
                 setStatus("GIF saved");

@@ -211,7 +211,12 @@
         </main>
     </div>
 
-    <script>
+    <script type="module">
+        // Import the GIF library and expose it to the existing page scripts.
+        import * as gifenc from "./gifenc.esm.js";
+        window.gifenc = gifenc;
+
+        // Canvas and application state used throughout the image editor.
         const canvas = document.getElementById("imageCanvas");
         const context = canvas.getContext("2d");
         const emptyState = document.getElementById("emptyState");
@@ -225,12 +230,14 @@
         let gaHaltRequested = false;
         let upscaleFactor = 6;
 
+        // Update the visible status message and optional error styling.
         function setStatus(message, isError = false) {
             status.textContent = message;
             status.classList.toggle("error", isError);
         }
 
         async function api(url, options = {}) {
+            // Centralise HTTP requests and convert unsuccessful responses to errors.
             const response = await fetch(url, options);
             const text = await response.text();
             if (!response.ok) {
@@ -240,6 +247,7 @@
         }
 
         function renderImage(rgb, recordHistory = true) {
+            // Validate and convert the backend's RGB array into canvas pixels.
             if (!Array.isArray(rgb) || rgb.length === 0 || !Array.isArray(rgb[0])) {
                 throw new Error("Invalid image data");
             }
@@ -288,6 +296,7 @@
         }
 
         async function generateImage() {
+            // Read generation settings and request a new image from the backend.
             const width = document.getElementById("width").value;
             const height = document.getElementById("height").value;
             const type = document.getElementById("generationType").value;
@@ -305,6 +314,7 @@
         }
 
         async function applyFilter() {
+            // Send the current image to the filter service as a JSON body.
             if (!currentImage) {
                 setStatus("Generate an image first", true);
                 return;
@@ -328,6 +338,7 @@
         }
 
         function loadTargetImage(file, width, height) {
+            // Resize an uploaded target image and return it as an RGB array.
             return new Promise((resolve, reject) => {
                 const image = new Image();
                 const url = URL.createObjectURL(file);
@@ -361,6 +372,7 @@
         }
 
         async function startGa() {
+            // Collect GA parameters and initialise the evolution process.
             const width = Number(document.getElementById("gaWidth").value);
             const height = Number(document.getElementById("gaHeight").value);
             const fitness = document.getElementById("fitnessFunction").value;
@@ -414,6 +426,7 @@
         }
 
         async function runGaAction(path) {
+            // Execute one GA action and store it in the generation history.
             setStatus("Running...");
             try {
                 const response = await api(path, {
@@ -433,6 +446,7 @@
         }
 
         function clearCanvas() {
+            // Reset the image, undo/redo stacks, and canvas placeholder.
             currentImage = null;
             undoHistory = [];
             redoHistory = [];
@@ -446,6 +460,7 @@
         }
 
         function undoImage() {
+            // Move the current image to the redo stack before restoring an older one.
             if (undoHistory.length === 0 || !currentImage) return;
             redoHistory.push(copyImage(currentImage));
             renderImage(undoHistory.pop(), false);
@@ -460,6 +475,7 @@
         }
 
         function resizeImage() {
+            // Resize the current pixel array through an off-screen canvas.
             if (!currentImage) {
                 setStatus("There is no image to resize", true);
                 return;
@@ -509,6 +525,7 @@
         }
 
         function loadImage(file) {
+            // Decode an uploaded image and fit it to the current canvas dimensions.
             if (gaInitialised) {
                 setStatus("Reset the GA before loading an image", true);
                 return;
@@ -544,6 +561,7 @@
         }
 
         function saveImage() {
+            // Export the canvas as a PNG file through a browser blob download.
             if (!currentImage) {
                 setStatus("There is no image to save", true);
                 return;
@@ -559,6 +577,8 @@
         }
 
         function downloadBlob(blob, name) {
+            // Create a temporary download URL, trigger the browser download,
+            // and release the URL after the download starts.
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
@@ -568,6 +588,7 @@
         }
 
         function saveProject() {
+            // Serialize the image and editing history into a .imogene project file.
             if (!currentImage) {
                 setStatus("There is no image to save", true);
                 return;
@@ -582,6 +603,8 @@
         }
 
         function createProjectBytes() {
+            // Build the binary project format: header, scale, current image,
+            // undo history, and redo history.
             const undo = undoHistory;
             const redo = redoHistory;
             let total = 12 + 1 + 4 + 4;
@@ -622,6 +645,7 @@
         }
 
         async function openProject(file) {
+            // Read and validate an .imogene file before restoring editor state.
             if (gaInitialised) {
                 setStatus("Reset the GA before opening a project", true);
                 return;
@@ -689,6 +713,7 @@
         let gaInitialised = false;
 
         function updateGaHistory() {
+            // Keep the generation controls and counter synchronized with history.
             const slider = document.getElementById("gaHistorySlider");
             const hasHistory = gaHistory.length > 0;
             slider.max = String(Math.max(1, gaHistory.length));
@@ -708,6 +733,7 @@
         }
 
         function showGaGeneration(index) {
+            // Display one stored GA generation without recording it as undo history.
             if (gaRunning || gaHistory.length === 0) return;
             gaHistoryIndex = Math.max(0, Math.min(index, gaHistory.length - 1));
             renderImage(copyImage(gaHistory[gaHistoryIndex]), false);
@@ -715,6 +741,7 @@
         }
 
         async function runGa() {
+            // Run the requested number of GA steps, unless the user halts it.
             if (!gaInitialised) {
                 setStatus("Start the GA before running generations", true);
                 return;
@@ -751,54 +778,157 @@
             updateGaHistory();
         }
 
-        function quantize(pixel) {
-            const r = Math.round(pixel[0] / 255 * 7);
-            const g = Math.round(pixel[1] / 255 * 7);
-            const b = Math.round(pixel[2] / 255 * 3);
-            return (r << 5) | (g << 2) | b;
+        function buildAdaptivePalette(frame, maxColors = 256) {
+            const height = frame.length;
+            const width = frame[0].length;
+            const pixelCount = width * height;
+            const sampleStep = Math.max(1, Math.floor(pixelCount / 5000));
+            const samples = [];
+
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    if (((y * width + x) % sampleStep) === 0) {
+                        const pixel = frame[y][x];
+                        samples.push([
+                            Math.round(pixel[0]),
+                            Math.round(pixel[1]),
+                            Math.round(pixel[2])
+                        ]);
+                    }
+                }
+            }
+
+            let boxes = [samples];
+            while (boxes.length < maxColors) {
+                let splitIndex = -1;
+                let longestRange = -1;
+                let splitChannel = 0;
+
+                for (let i = 0; i < boxes.length; i++) {
+                    if (boxes[i].length < 2) continue;
+                    let minR = 255, minG = 255, minB = 255;
+                    let maxR = 0, maxG = 0, maxB = 0;
+                    for (const pixel of boxes[i]) {
+                        minR = Math.min(minR, pixel[0]); maxR = Math.max(maxR, pixel[0]);
+                        minG = Math.min(minG, pixel[1]); maxG = Math.max(maxG, pixel[1]);
+                        minB = Math.min(minB, pixel[2]); maxB = Math.max(maxB, pixel[2]);
+                    }
+                    const ranges = [maxR - minR, maxG - minG, maxB - minB];
+                    const longest = Math.max(...ranges);
+                    if (longest > longestRange) {
+                        longestRange = longest;
+                        splitIndex = i;
+                        splitChannel = ranges.indexOf(longest);
+                    }
+                }
+
+                if (splitIndex === -1) break;
+                const box = boxes[splitIndex];
+                box.sort((a, b) => a[splitChannel] - b[splitChannel]);
+                const middle = Math.floor(box.length / 2);
+                boxes.splice(splitIndex, 1, box.slice(0, middle), box.slice(middle));
+            }
+
+            const palette = boxes.map(box => {
+                let r = 0, g = 0, b = 0;
+                for (const pixel of box) {
+                    r += pixel[0];
+                    g += pixel[1];
+                    b += pixel[2];
+                }
+                return [
+                    Math.round(r / box.length),
+                    Math.round(g / box.length),
+                    Math.round(b / box.length)
+                ];
+            });
+
+            while (palette.length < maxColors) {
+                palette.push(palette.length ? palette[palette.length - 1] : [0, 0, 0]);
+            }
+            return palette;
+        }
+
+        function quantizeFrame(frame, palette) {
+            const height = frame.length;
+            const width = frame[0].length;
+            const indexed = new Uint8Array(width * height);
+            const cache = new Map();
+
+            const nearestPaletteIndex = (r, g, b) => {
+                r = Math.round(Math.max(0, Math.min(255, r)));
+                g = Math.round(Math.max(0, Math.min(255, g)));
+                b = Math.round(Math.max(0, Math.min(255, b)));
+                const key = (r << 16) | (g << 8) | b;
+                if (cache.has(key)) return cache.get(key);
+
+                let bestIndex = 0;
+                let bestDistance = Infinity;
+                for (let i = 0; i < palette.length; i++) {
+                    const dr = r - palette[i][0];
+                    const dg = g - palette[i][1];
+                    const db = b - palette[i][2];
+                    const distance = dr * dr * 0.299 + dg * dg * 0.587 + db * db * 0.114;
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        bestIndex = i;
+                    }
+                }
+                cache.set(key, bestIndex);
+                return bestIndex;
+            };
+
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const pixel = frame[y][x];
+                    indexed[y * width + x] = nearestPaletteIndex(pixel[0], pixel[1], pixel[2]);
+                }
+            }
+            return indexed;
         }
 
         function encodeGif(frames) {
+            // Validate dimensions before converting the RGB frame data to RGBA.
             if (!frames.length) throw new Error("No generated images available");
             const width = frames[0][0].length;
             const height = frames[0].length;
             if (width > 65535 || height > 65535) throw new Error("GIF dimensions are too large");
-            const bytes = [];
-            const text = value => [...value].forEach(char => bytes.push(char.charCodeAt(0)));
-            const word = value => {
-                bytes.push(value & 255);
-                bytes.push((value >> 8) & 255);
-            };
-            text("GIF89a");
-            word(width);
-            word(height);
-            bytes.push(0xf7, 0, 0);
-            for (let i = 0; i < 256; i++) {
-                bytes.push(Math.round(((i >> 5) & 7) * 255 / 7));
-                bytes.push(Math.round(((i >> 2) & 7) * 255 / 7));
-                bytes.push(Math.round((i & 3) * 255 / 3));
-            }
-            text("\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00");
-
-            for (const frame of frames) {
-                bytes.push(0x21, 0xf9, 4, 0x04, 0x05, 0, 0, 0);
-                bytes.push(0x2c);
-                word(0); word(0); word(width); word(height); bytes.push(0);
-                const indexed = [];
+            if (!window.gifenc) throw new Error("GIF encoder library is unavailable");
+            const rgbaFrames = frames.map(frame => {
+                if (!frame.length || !frame[0] || frame.length !== height || frame[0].length !== width) {
+                    throw new Error("GIF frames must have consistent dimensions");
+                }
+                const rgba = new Uint8Array(width * height * 4);
                 for (let y = 0; y < height; y++) {
-                    for (let x = 0; x < width; x++) indexed.push(quantize(frame[y][x]));
+                    for (let x = 0; x < width; x++) {
+                        const offset = (y * width + x) * 4;
+                        rgba[offset] = frame[y][x][0];
+                        rgba[offset + 1] = frame[y][x][1];
+                        rgba[offset + 2] = frame[y][x][2];
+                        rgba[offset + 3] = 255;
+                    }
                 }
-                const compressed = lzwEncode(indexed);
-                bytes.push(8);
-                for (let i = 0; i < compressed.length; i += 255) {
-                    const block = compressed.slice(i, i + 255);
-                    bytes.push(block.length);
-                    bytes.push(...block);
-                }
-                bytes.push(0);
-            }
-            bytes.push(0x3b);
-            return new Uint8Array(bytes);
+                return rgba;
+            });
+
+            const combined = new Uint8Array(rgbaFrames.length * width * height * 4);
+            rgbaFrames.forEach((rgba, index) => {
+                combined.set(rgba, index * rgba.length);
+            });
+            // Quantize all frames to one shared 256-colour palette, then map
+            // each frame to the nearest palette index.
+            const palette = window.gifenc.quantize(combined, 256, {format: "rgb565"});
+            const gif = window.gifenc.GIFEncoder();
+            rgbaFrames.forEach(frameIndex => {
+                const indexed = window.gifenc.applyPalette(frameIndex, palette, "rgb565");
+                gif.writeFrame(indexed, width, height, {
+                    palette,
+                    delay: 50, // 50 ms per frame (20 frames per second).
+                    repeat: 0
+                });
+            });
+            gif.finish();
+            return gif.bytes();
         }
 
         function lzwEncode(indexed) {
@@ -874,6 +1004,7 @@
         }
 
         function setTheme(theme) {
+            // Store the selected theme and update the theme label and accessibility text.
             document.documentElement.dataset.theme = theme;
             const dark = theme === "dark";
             document.getElementById("themeLabel").textContent = dark ? "Light mode" : "Dark mode";
@@ -884,6 +1015,7 @@
             localStorage.setItem("imogene-theme", theme);
         }
 
+        // Connect toolbar buttons to image, history, GA, and project actions.
         document.getElementById("filterButton").addEventListener("click", applyFilter);
         document.getElementById("startGaButton").addEventListener("click", startGa);
         document.getElementById("stepGaButton").addEventListener("click", () => runGaAction("/ga/step"));
@@ -923,6 +1055,7 @@
         });
         document.getElementById("saveGifButton").addEventListener("click", saveGif);
 
+        // Toggle the page theme and switch the navigation panels.
         document.getElementById("themeButton").addEventListener("click", () => {
             setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
         });
