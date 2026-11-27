@@ -45,6 +45,12 @@
                     <include>styles.css</include>
                 </includes>
             </resource>
+            <resource>
+                <directory>web-interface/resources</directory>
+                <includes>
+                    <include>gifenc.esm.js</include>
+                </includes>
+            </resource>
         </resources>
         <plugins>
             <plugin>

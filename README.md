@@ -22,7 +22,7 @@ comp6003-fresh/
     └── pom.xml                # Maven reactor build coordinator
 ```
 
-`Imogene-Gen` depends on `Imogene-Shared`, and `Imogene-GA` depends on both modules. The original Imogene application imports the feature libraries through Maven. The main backend is a gateway: it forwards generation and filtering requests to Imogene-Gen and GA requests to Imogene-GA.
+`Imogene-Gen` depends on `Imogene-Shared`, and `Imogene-GA` depends on both modules. The original Imogene application imports the feature libraries through Maven. The main backend serves the browser interface and acts as a gateway: it forwards generation and filtering requests to Imogene-Gen and GA requests to Imogene-GA. The former web-interface backend has been consolidated into this server.
 
 ## Requirements
 
@@ -60,6 +60,8 @@ Start these Java `main` classes in IntelliJ IDEA:
 | GA service | `com.service.GAService` in `Imogene-GA` | `8081` |
 | Main backend / gateway | `com.backend.BackendApplication` in the original project | `8080` |
 | Swing desktop application | `com.application.Application` in the original project | — |
+
+The browser interface is available at `http://localhost:8080` and uses the same backend endpoints as the desktop application's remote mode.
 
 For **Remote Mode**, start Imogene-Gen and Imogene-GA first, then the backend, then the desktop application. The desktop application communicates with the backend on port `8080`; it does **not** call either feature service directly.
 
