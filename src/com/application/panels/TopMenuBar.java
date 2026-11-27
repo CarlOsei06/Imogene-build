@@ -4,6 +4,10 @@ import com.utils.BitMapImage;
 import com.utils.ImageRW;
 import com.utils.ProjectFile;
 
+import com.GA.IndividualImage;
+import com.utils.GifExporter;
+import java.util.List;
+
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
@@ -35,12 +39,14 @@ public class TopMenuBar extends JMenuBar {
         JMenuItem saveItem = new JMenuItem("Save Image");
         JMenuItem openProjectItem = new JMenuItem("Open Project");
         JMenuItem saveProjectItem = new JMenuItem("Save Project");
+        JMenuItem exportGifItem = new JMenuItem("Export GIF");
 
         loadItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, shortcutKeyMask));
         loadItem.addActionListener(e -> loadImageFromFile());
 
         saveItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, shortcutKeyMask));
         saveItem.addActionListener(e -> saveImageToFile());
+        exportGifItem.addActionListener(e -> exportGif());
         openProjectItem.addActionListener(e -> openProject());
         saveProjectItem.addActionListener(e -> saveProject());
 
@@ -49,6 +55,8 @@ public class TopMenuBar extends JMenuBar {
         fileMenu.addSeparator();
         fileMenu.add(loadItem);
         fileMenu.add(saveItem);
+        fileMenu.addSeparator();
+        fileMenu.add(exportGifItem);
 
         // EDIT
         JMenuItem undoItem = new JMenuItem("Undo");
@@ -67,6 +75,67 @@ public class TopMenuBar extends JMenuBar {
         add(editMenu);
 
         setVisible(false);
+    }
+
+    private void exportGif() {
+        GAGenerationsPanel gaPanel = GAGenerationsPanel.getInstance();
+        if(gaPanel.isGaRunning()) {
+            showErrorWindow("Export failed!", "Please stop the GA or wait for it to finish");
+            return;
+        }
+
+        List<IndividualImage> gaImages = gaPanel.getGaHistory();
+        if(gaImages.isEmpty()) {
+            showErrorWindow("Export failed!", "GA is empty");
+        }
+
+        JRadioButton everyNthOption = new JRadioButton("Export every nth generation", true);
+        JSpinner nSpinner = new JSpinner(new SpinnerNumberModel(1, 1, gaImages.size(), 1));
+        JRadioButton specificOption = new JRadioButton("Export specific generations (e.g. 1, 5, 10-20)");
+        JTextField generationsField = new JTextField();
+        ButtonGroup options = new ButtonGroup();
+        options.add(everyNthOption);
+        options.add(specificOption);
+
+        Object[] dialogContents = {
+                gaImages.size() + " frames available",
+                everyNthOption, nSpinner, specificOption,
+                generationsField
+        };
+
+        int choice = JOptionPane.showConfirmDialog(ApplicationWindow.getInstance(), dialogContents, "Export GIF", JOptionPane.OK_CANCEL_OPTION);
+        if(choice !=  JOptionPane.OK_OPTION)
+            return;
+
+        List<IndividualImage> frames;
+        try {
+            if(everyNthOption.isSelected())
+                frames = GifExporter.getEveryNth(gaImages, (Integer)nSpinner.getValue());
+            else
+                frames = GifExporter.pick(gaImages, generationsField.getText());
+        } catch(IllegalArgumentException e) {
+            showErrorWindow("Export failed!", e.getMessage());
+            return;
+        }
+
+        JFileChooser chooser = new JFileChooser(new File(System.getProperty("user.dir")));
+        chooser.setAcceptAllFileFilterUsed(false);
+        chooser.addChoosableFileFilter(new FileNameExtensionFilter("GIF", "gif"));
+
+        if(chooser.showSaveDialog(ApplicationWindow.getInstance()) != JFileChooser.APPROVE_OPTION)
+            return;
+
+        File file = ensureExtension(chooser.getSelectedFile(), ".gif");
+        if(file.exists() && !confirmOverwrite(file))
+            return;
+
+        try {
+            GifExporter.saveAsGif(frames, file, 100, ImageScreen.UPSCALE_FACTOR);
+            JOptionPane.showMessageDialog(ApplicationWindow.getInstance(),
+                    "Exported " + frames.size() + " frames!");
+        } catch(RuntimeException e) {
+            showErrorWindow("Export failed!", e.getMessage());
+        }
     }
 
     private JFileChooser createChooser() {

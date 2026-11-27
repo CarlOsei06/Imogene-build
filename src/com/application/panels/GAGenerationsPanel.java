@@ -402,8 +402,13 @@ public class GAGenerationsPanel extends JPanel {
         setHistoryControlsEnabled(false);
     }
 
+    // getter for isGaRunning
+    public boolean isGaRunning() {
+        return isGARunning;
+    }
+
     // returns best image of each generation, depending on the current mode (remote or local)
-    private List<IndividualImage> getGaHistory() {
+    public List<IndividualImage> getGaHistory() {
         if(LeftSidebar.getInstance().isRemote()) {
             return remoteBestImages;
         }
