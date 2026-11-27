@@ -14,20 +14,29 @@
                 <span>IMOGENE</span>
             </a>
 
+
             <nav class="nav" aria-label="Workspace sections">
                 <button class="nav-item active" type="button" data-view="ga">
                     <span>01</span>
                     <b>Evolution</b>
                 </button>
-                <button class="nav-item" type="button" data-view="filters">
+
+                <button class="nav-item" type="button" data-view="generate">
                     <span>02</span>
+                    <b>Generate</b>
+                </button>
+
+                <button class="nav-item" type="button" data-view="filters">
+                    <span>03</span>
                     <b>Filters</b>
                 </button>
+
                 <button class="nav-item" type="button" data-view="resize">
-                    <span>03</span>
+                    <span>04</span>
                     <b>Resize</b>
                 </button>
             </nav>
+
 
             <div class="sidebar-footer">
                 <button id="themeButton" class="theme-button" type="button" aria-label="Switch to dark mode">
@@ -80,6 +89,44 @@
                 </section>
 
                 <aside class="control-panel">
+
+                    <section id="generateView" class="view-section">
+
+                        <p class="section-label">IMAGE GENERATION</p>
+
+                        <div class="field-row">
+                            <label>Width
+                                <input id="generateWidth"
+                                       type="number"
+                                       min="1"
+                                       max="500"
+                                       value="100">
+                            </label>
+
+                            <label>Height
+                                <input id="generateHeight"
+                                       type="number"
+                                       min="1"
+                                       max="500"
+                                       value="100">
+                            </label>
+                        </div>
+
+                        <label>Generation type
+                            <select id="generateType">
+                                <option value="randomBitmap">Random bitmap</option>
+                                <option value="randomColour">Random colour</option>
+                            </select>
+                        </label>
+
+                        <button id="generateButton"
+                                class="primary-button"
+                                type="button">
+                            Generate Image
+                        </button>
+
+                    </section>
+
                     <section id="resizeView" class="view-section">
                         <p class="section-label">RESIZE IMAGE</p>
                         <div class="field-row">
@@ -292,23 +339,53 @@
             document.getElementById("saveProjectButton").disabled = !currentImage;
         }
 
+
         async function generateImage() {
-            // Read generation settings and request a new image from the backend.
-            const width = document.getElementById("width").value;
-            const height = document.getElementById("height").value;
-            const type = document.getElementById("generationType").value;
-            setStatus("Generating...");
+
+            if (gaInitialised) {
+                setStatus("Reset the GA before generating an image", true);
+                return;
+            }
+
+            const width = Number(
+                document.getElementById("generateWidth").value
+            );
+
+            const height = Number(
+                document.getElementById("generateHeight").value
+            );
+
+            const type = document.getElementById("generateType").value;
+
+            if (!Number.isInteger(width) ||
+                !Number.isInteger(height) ||
+                width < 1 || height < 1 ||
+                width > 500 || height > 500) {
+
+                setStatus("Dimensions must be between 1 and 500", true);
+                return;
+            }
+
+            setStatus("Generating image...");
 
             try {
-                const response = await api(
-                    `/generate?type=${encodeURIComponent(type)}&height=${height}&width=${width}`
-                );
+                const params = new URLSearchParams({
+                    type: type,
+                    width: String(width),
+                    height: String(height)
+                });
+
+                const response = await api(`/generate?${params}`);
+
                 renderImage(JSON.parse(response));
-                setStatus("Image generated");
+
+                setStatus("Image generated successfully");
+
             } catch (error) {
-                setStatus(error.message, true);
+                setStatus(`Generation failed: ${error.message}`, true);
             }
         }
+
 
         async function applyFilter() {
             // Send the current image to the filter service as a JSON body.
@@ -1043,6 +1120,7 @@
         }
 
         // Connect toolbar buttons to image, history, GA, and project actions.
+        document.getElementById("generateButton").addEventListener("click", generateImage);
         document.getElementById("filterButton").addEventListener("click", applyFilter);
         document.getElementById("startGaButton").addEventListener("click", startGa);
         document.getElementById("stepGaButton").addEventListener("click", () => runGaAction("/ga/step"));
@@ -1094,8 +1172,16 @@
                 button.classList.add("active");
                 const view = button.dataset.view;
                 document.getElementById(`${view}View`).classList.add("active");
-                document.getElementById("viewTitle").textContent =
-                    view === "ga" ? "Evolution" : view === "filters" ? "Filters" : "Resize";
+
+                const titles = {
+                    ga: "Evolution",
+                    generate: "Generate",
+                    filters: "Filters",
+                    resize: "Resize"
+                };
+
+                document.getElementById("viewTitle").textContent = titles[view];
+
             });
         });
 
