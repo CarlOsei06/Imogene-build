@@ -1,3 +1,4 @@
+
 :root {
     --ink: #171815;
     --paper: #f3f0e8;
@@ -7,6 +8,7 @@
     --muted: #77786f;
     --accent: #d95d39;
     --success: #6d9460;
+    --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 :root[data-theme="dark"] {
@@ -30,13 +32,14 @@ body {
     min-height: 100vh;
     color: var(--ink);
     background: var(--paper);
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--font-ui);
 }
 
 button,
 input,
 select {
     font: inherit;
+    font-family: var(--font-ui);
 }
 
 button {
@@ -58,6 +61,7 @@ button {
 }
 
 .brand {
+    font-family: var(--font-ui);
     display: flex;
     align-items: center;
     gap: 11px;
@@ -75,7 +79,7 @@ button {
     place-items: center;
     border: 1px solid var(--ink);
     border-radius: 50%;
-    font-family: Georgia, serif;
+    font-family: var(--font-ui);
     font-size: 19px;
 }
 
@@ -86,6 +90,7 @@ button {
 }
 
 .nav-item {
+    font-family: var(--font-ui);
     display: grid;
     grid-template-columns: 34px 1fr;
     align-items: center;
@@ -99,10 +104,12 @@ button {
 }
 
 .nav-item span {
+    font-family: var(--font-ui);
     font-size: 10px;
 }
 
 .nav-item b {
+    font-family: var(--font-ui);
     font-size: 13px;
 }
 
@@ -118,6 +125,7 @@ button {
 }
 
 .theme-button {
+    font-family: var(--font-ui);
     display: flex;
     align-items: center;
     gap: 9px;
@@ -131,10 +139,12 @@ button {
 }
 
 .theme-icon {
+    font-family: var(--font-ui);
     font-size: 16px;
 }
 
 .connection {
+    font-family: var(--font-ui);
     display: flex;
     align-items: center;
     gap: 9px;
@@ -144,6 +154,7 @@ button {
 
 .connection strong,
 .connection small {
+    font-family: var(--font-ui);
     display: block;
 }
 
@@ -174,6 +185,7 @@ button {
 
 .eyebrow,
 .section-label {
+    font-family: var(--font-ui);
     margin: 0 0 7px;
     color: var(--muted);
     font-size: 9px;
@@ -183,12 +195,13 @@ button {
 
 h1 {
     margin: 0;
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: var(--font-ui);
     font-size: 40px;
     font-weight: 400;
 }
 
 .status {
+    font-family: var(--font-ui);
     min-width: 90px;
     max-width: 260px;
     padding: 8px 12px;
@@ -221,11 +234,13 @@ h1 {
 }
 
 .topbar-actions .text-button {
+    font-family: var(--font-ui);
     padding: 0 8px;
     font-size: 10px;
 }
 
 .topbar-actions .icon-button {
+    font-family: var(--font-ui);
     width: 34px;
     padding: 0;
     font-size: 16px;
@@ -251,6 +266,7 @@ h1 {
 }
 
 .canvas-toolbar {
+    font-family: var(--font-ui);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -261,6 +277,7 @@ h1 {
 }
 
 .text-button {
+    font-family: var(--font-ui);
     border: 0;
     color: var(--muted);
     background: transparent;
@@ -273,10 +290,10 @@ h1 {
     place-items: center;
     overflow: hidden;
     background:
-        linear-gradient(45deg, var(--line) 25%, transparent 25%) 0 0 / 20px 20px,
-        linear-gradient(45deg, transparent 75%, var(--line) 75%) 0 0 / 20px 20px,
-        linear-gradient(45deg, transparent 75%, var(--line) 75%) -10px 10px / 20px 20px,
-        linear-gradient(45deg, var(--line) 25%, var(--panel) 25%) -10px 10px / 20px 20px;
+            linear-gradient(45deg, var(--line) 25%, transparent 25%) 0 0 / 20px 20px,
+            linear-gradient(45deg, transparent 75%, var(--line) 75%) 0 0 / 20px 20px,
+            linear-gradient(45deg, transparent 75%, var(--line) 75%) -10px 10px / 20px 20px,
+            linear-gradient(45deg, var(--line) 25%, var(--panel) 25%) -10px 10px / 20px 20px;
 }
 
 canvas {
@@ -285,13 +302,27 @@ canvas {
     max-width: 560px;
     max-height: 560px;
     image-rendering: pixelated;
+
+    background: var(--paper);
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
 }
 
 .empty-state {
+    font-family: var(--font-ui);
     position: absolute;
+
+    width: min(68vh, 72%);
+    height: min(68vh, 72%);
+    max-width: 560px;
+    max-height: 560px;
+
     display: grid;
     justify-items: center;
+    align-content: center;
+
+    background: var(--paper);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
+
     color: var(--muted);
     text-align: center;
 }
@@ -301,6 +332,7 @@ canvas {
 }
 
 .empty-glyph {
+    font-family: var(--font-ui);
     display: grid;
     width: 58px;
     height: 58px;
@@ -313,12 +345,14 @@ canvas {
 }
 
 .empty-state strong {
-    color: var(--ink);
-    font-family: Georgia, serif;
+    color: #ffffff;
+    font-family: var(--font-ui);
     font-size: 18px;
+    font-weight: 700;
 }
 
 .empty-state small {
+    font-family: var(--font-ui);
     margin-top: 7px;
 }
 
@@ -339,6 +373,7 @@ canvas {
 }
 
 .view-section label {
+    font-family: var(--font-ui);
     display: grid;
     gap: 7px;
     color: var(--muted);
@@ -355,6 +390,7 @@ canvas {
 
 input,
 select {
+    font-family: var(--font-ui);
     width: 100%;
     height: 42px;
     padding: 0 11px;
@@ -377,6 +413,7 @@ input[type="file"] {
 
 .primary-button,
 .secondary-button {
+    font-family: var(--font-ui);
     height: 44px;
     border: 1px solid var(--ink);
     font-size: 11px;
@@ -425,6 +462,7 @@ input[type="file"] {
 
 .ga-status,
 .ga-history-info {
+    font-family: var(--font-ui);
     margin: 0;
     color: var(--muted);
     font-size: 11px;
@@ -437,6 +475,7 @@ input[type="file"] {
 }
 
 .history-button {
+    font-family: var(--font-ui);
     height: 36px;
     border: 1px solid var(--line);
     color: var(--ink);
@@ -570,6 +609,11 @@ input[type="file"] {
     }
 
     canvas {
+        width: min(76vw, 380px);
+        height: min(76vw, 380px);
+    }
+
+    .empty-state {
         width: min(76vw, 380px);
         height: min(76vw, 380px);
     }

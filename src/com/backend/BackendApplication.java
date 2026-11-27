@@ -146,7 +146,13 @@ public class BackendApplication {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             byte[] response = null;
-            Path file = Path.of("resources", "styles.css");
+            Path file = Path.of("web-interface", "resources", "styles.css");
+
+            if (!Files.isRegularFile(file)) {
+                file = Path.of("resources", "styles.css");
+            }
+
+            System.out.println("Serving CSS from: " + file.toAbsolutePath());
 
             if (Files.isRegularFile(file)) {
                 response = Files.readAllBytes(file);
