@@ -150,6 +150,7 @@ public class TopMenuBar extends JMenuBar {
     }
 
     private void saveProject() {
+        System.out.println("Save Project called");
         if (ImageScreen.currentImage == null) {
             showErrorWindow("Save Project Failed", "There is no image to save");
             return;
@@ -169,8 +170,13 @@ public class TopMenuBar extends JMenuBar {
         // ProjectFile saves history and display settings, unlike Save Image,
         // which exports only the current pixels.
         try {
+            System.out.println("Saving to: " + file.getAbsolutePath());
+
             ProjectFile.save(file.toPath());
+
+            System.out.println("Save completed");
         } catch (IOException | IllegalArgumentException e) {
+            e.printStackTrace();
             showErrorWindow("Save Project Failed", e.getMessage());
         }
     }
