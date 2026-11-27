@@ -257,12 +257,20 @@ public class GAGenerationsPanel extends JPanel {
                         }
 
                         // Export the images received from the backend
-                        GifExporter.saveAsGif(remoteBestImages);
+                        GifExporter.saveAsGif(
+                                remoteBestImages.stream()
+                                        .map(IndividualImage::getImage)
+                                        .toList()
+                        );
 
                     } else {
 
                         // Existing local functionality
-                        GifExporter.saveAsGif(ImageScreen.currentGA.best);
+                        GifExporter.saveAsGif(
+                                ImageScreen.currentGA.best.stream()
+                                        .map(IndividualImage::getImage)
+                                        .toList()
+                        );
                     }
 
                     JOptionPane.showMessageDialog(

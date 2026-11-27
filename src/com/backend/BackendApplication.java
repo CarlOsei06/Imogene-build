@@ -24,12 +24,13 @@ public class BackendApplication {
 
         // Assign handlers to endpoints
         server.createContext("/", new RootHandler());
-        server.createContext("/styles.css", new StylesHandler());
-        server.createContext("/gifenc.esm.js", new GifEncHandler());
+        server.createContext("/styles.css", new StylesHandler());;
         GAProxyHandler.GenProxyHandler genHandler =
                 new GAProxyHandler.GenProxyHandler();
         server.createContext("/generate", genHandler);
         server.createContext("/filter", genHandler);
+        server.createContext("/export/gif", new GifExportHandler());
+
 
         // GA endpoints
         GAProxyHandler gaHandler = new GAProxyHandler();
@@ -46,30 +47,51 @@ public class BackendApplication {
     }
 
 
+
     static class RootHandler implements HttpHandler {
+
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            byte[] response = null;
-            Path file = Path.of("resources", "index.html");
 
-            if (Files.isRegularFile(file)) {
-                response = Files.readAllBytes(file);
-            } else {
-                try (InputStream input = BackendApplication.class
-                        .getResourceAsStream("/index.html")) {
-                    if (input != null) {
-                        response = input.readAllBytes();
-                    }
-                }
-            }
+            String requestPath = exchange.getRequestURI().getPath();
 
-            if (response == null) {
+            // Only serve HTML for the website itself.
+            if (!requestPath.equals("/") &&
+                    !requestPath.equals("/index.html")) {
                 exchange.sendResponseHeaders(404, -1);
+                exchange.close();
                 return;
             }
 
+            // Locate the current web interface.
+            Path file = Path.of(
+                    "web-interface", "resources", "index.html"
+            );
+
+            // Also support running from inside web-interface.
+            if (!Files.isRegularFile(file)) {
+                file = Path.of("resources", "index.html");
+            }
+
+            if (!Files.isRegularFile(file)) {
+                System.err.println("Cannot find index.html");
+                exchange.sendResponseHeaders(404, -1);
+                exchange.close();
+                return;
+            }
+
+            System.out.println(
+                    "Serving HTML from: " + file.toAbsolutePath()
+            );
+
+            byte[] response = Files.readAllBytes(file);
+
             exchange.getResponseHeaders().set(
                     "Content-Type", "text/html; charset=UTF-8"
+            );
+
+            exchange.getResponseHeaders().set(
+                    "Cache-Control", "no-store"
             );
 
             exchange.sendResponseHeaders(200, response.length);
@@ -79,6 +101,7 @@ public class BackendApplication {
             }
         }
     }
+
 
     static class GifEncHandler implements HttpHandler {
         @Override

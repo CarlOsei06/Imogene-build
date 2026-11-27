@@ -1,4 +1,4 @@
-package com.application;
+package com.utils;
 
 import javax.imageio.stream.ImageOutputStream;
 import java.awt.image.BufferedImage;

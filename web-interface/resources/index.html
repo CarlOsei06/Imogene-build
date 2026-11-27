@@ -211,10 +211,7 @@
         </main>
     </div>
 
-    <script type="module">
-        // Import the GIF library and expose it to the existing page scripts.
-        import * as gifenc from "./gifenc.esm.js";
-        window.gifenc = gifenc;
+    <script>
 
         // Canvas and application state used throughout the image editor.
         const canvas = document.getElementById("imageCanvas");
@@ -979,15 +976,45 @@
             return output;
         }
 
-        function saveGif() {
+
+        async function saveGif() {
+            if (gaHistory.length === 0) {
+                setStatus("No generations available to export", true);
+                return;
+            }
+
+            const button = document.getElementById("saveGifButton");
+            button.disabled = true;
+            setStatus("Exporting GIF...");
+
             try {
-                const blob = new Blob([encodeGif(gaHistory)], {type: "image/gif"});
+                const response = await fetch("/export/gif?delayMs=50", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-ndjson"
+                    },
+                    body: gaHistory
+                        .map(frame => JSON.stringify(frame))
+                        .join("\n")
+                });
+
+                if (!response.ok) {
+                    const message = await response.text();
+                    throw new Error(message || `HTTP ${response.status}`);
+                }
+
+                const blob = await response.blob();
+
                 downloadBlob(blob, "imogene-evolution.gif");
-                setStatus("GIF saved");
+                setStatus("GIF exported successfully");
+
             } catch (error) {
-                setStatus(error.message, true);
+                setStatus(`GIF export failed: ${error.message}`, true);
+            } finally {
+                button.disabled = gaHistory.length === 0;
             }
         }
+
 
         function resetGa() {
             gaInitialised = false;

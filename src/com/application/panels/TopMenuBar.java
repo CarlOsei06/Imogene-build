@@ -130,7 +130,16 @@ public class TopMenuBar extends JMenuBar {
             return;
 
         try {
-            GifExporter.saveAsGif(frames, file, 100, ImageScreen.UPSCALE_FACTOR);
+
+            GifExporter.saveAsGif(
+                    frames.stream()
+                            .map(IndividualImage::getImage)
+                            .toList(),
+                    file,
+                    100,
+                    ImageScreen.UPSCALE_FACTOR
+            );
+
             JOptionPane.showMessageDialog(ApplicationWindow.getInstance(),
                     "Exported " + frames.size() + " frames!");
         } catch(RuntimeException e) {
