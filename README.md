@@ -1,14 +1,132 @@
-# Imogene — COMP6003 Software Engineering Practice
+# Imogene | COMP6003 Software Engineering Practice
 
-Imogene is a Java desktop image application with local and remote image-processing modes. The genetic algorithm (GA) functionality has been extracted into a reusable Java library and a standalone HTTP service. In Remote Mode, the desktop application sends requests to the main backend, which forwards GA requests to the separate GA service.
+### Collaborative Software Engineering Project | University of Kent
 
-## Project structure
+Imogene is a Java-based image editing application developed and extended
+as part of the COMP6003 Software Engineering Practice module at the
+University of Kent.
+
+This project was completed collaboratively by a team of three Computer
+Science students. Our objective was to enhance an existing image editing
+application by implementing additional functionality, improving its
+software architecture, and integrating reusable components.
+
+The enhanced application supports:
+
+- Desktop image editing using Java Swing
+- Browser-based image editing
+- Image generation and filtering
+- Genetic algorithm (GA) functionality
+- Local and remote image processing
+- Saving and restoring editing sessions
+- Modular Java libraries and HTTP services
+
+The project involved collaborative development, integration, testing,
+and software engineering practices.
+
+---
+
+## Team and Contributions
+
+### Group Development
+
+Imogene was developed as a university group project involving three
+Computer Science students.
+
+Development responsibilities were distributed according to individual
+technical experience and interests.
+
+The team collaborated on implementing new functionality, integrating
+components into the existing application, testing the system, and
+improving its overall architecture.
+
+GitLab was used for version control throughout development.
+
+### My Contributions
+
+**Developer: Carl Osei**
+
+My primary responsibilities included the following features:
+
+#### 1. Save Project Functionality
+
+Implemented functionality allowing users to save and restore complete
+image editing sessions.
+
+Key features:
+- Saving image data in a custom `.imogene` project format
+- Preserving undo and redo history
+- Restoring image dimensions and scaling information
+- Implementing deep copying to maintain independent image states
+- Supporting continued editing after reopening saved projects
+
+#### 2. Imogene-Gen Module
+
+Worked on extracting image generation and filtering functionality
+into a reusable Java Maven module.
+
+Key contributions:
+- Modularising image generation and filtering functionality
+- Supporting Local Mode and Remote Mode
+- Integrating the module with the existing desktop application
+- Supporting communication with backend HTTP services
+- Improving code reuse and maintainability
+
+#### 3. Web Interface
+
+Developed a browser-based interface for accessing Imogene's
+image editing functionality.
+
+Key contributions:
+- Building the interface using HTML, CSS, and JavaScript
+- Implementing an image display canvas
+- Developing editing toolbars and controls
+- Integrating image filtering and resizing functionality
+- Providing access to genetic algorithm features
+- Connecting the interface to existing Java backend services
+- Implementing responsive layouts and light/dark themes
+
+These contributions formed part of the wider collaborative
+development effort.
+
+---
+
+## Technologies Used
+
+- Java 21
+- Java Swing
+- Maven
+- HTML
+- CSS
+- JavaScript
+- HTTP/REST APIs
+- Git and GitLab
+- IntelliJ IDEA
+
+---
+
+## Project Architecture
+
+Imogene uses a modular Java architecture designed to separate
+different areas of application functionality.
+
+The application supports both local and remote image processing.
+
+The genetic algorithm functionality is provided through a reusable
+Java library and a standalone HTTP service.
+
+In Remote Mode, the desktop application communicates with the
+main backend, which forwards requests to the appropriate services.
+
+The backend also serves the browser interface.
+
+### Project Structure
 
 ```text
 comp6003-fresh/
-├── pom.xml                    # Original Imogene desktop application and backend
-├── src/                       # Existing application source code
-├── test/                      # Consolidated application, generation, and GA tests
+├── pom.xml                    # Original desktop application and backend
+├── src/                       # Application source code
+├── test/                      # Consolidated application and feature tests
 ├── Imogene-Shared/
 │   ├── pom.xml
 │   └── src/main/java/         # Shared bitmap and image utilities
@@ -17,125 +135,351 @@ comp6003-fresh/
 │   └── src/main/java/         # Image generation, filtering, and service
 ├── Imogene-GA/
 │   ├── pom.xml
-│   └── src/main/java/         # GA library and standalone HTTP service
+│   └── src/main/java/         # GA library and HTTP service
 └── build-all/
-    └── pom.xml                # Maven reactor build coordinator
+    └── pom.xml                # Maven build coordinator
 ```
 
-`Imogene-Gen` depends on `Imogene-Shared`, and `Imogene-GA` depends on both modules. The original Imogene application imports the feature libraries through Maven. The main backend serves the browser interface and acts as a gateway: it forwards generation and filtering requests to Imogene-Gen and GA requests to Imogene-GA. The former web-interface backend has been consolidated into this server.
+### Module Dependencies
+
+- `Imogene-Gen` depends on `Imogene-Shared`.
+- `Imogene-GA` depends on both `Imogene-Shared` and `Imogene-Gen`.
+- The original Imogene application imports the feature libraries
+  through Maven.
+- The main backend forwards generation and filtering requests
+  to Imogene-Gen.
+- Genetic algorithm requests are forwarded to Imogene-GA.
+
+The previous web-interface backend has been consolidated into
+the main backend.
+
+This modular structure supports code reuse, separation of
+concerns, and maintainability.
+
+---
 
 ## Requirements
 
-- Java Development Kit (JDK) **21**
-- Maven (IntelliJ IDEA's bundled Maven is sufficient)
-- IntelliJ IDEA, or another Java IDE able to run the application's `main` classes
+To build and run the application, you will need:
 
-## Build all projects
+- Java Development Kit (JDK) 21
+- Apache Maven
+- IntelliJ IDEA or another compatible Java IDE
 
-From the repository root, run:
+IntelliJ IDEA's bundled Maven can be used if Maven is not
+installed separately.
+
+---
+
+## Building the Project
+
+From the repository root, execute:
 
 ```powershell
 mvn -f build-all/pom.xml clean install
 ```
 
-If `mvn` is not available in PowerShell, open the repository in IntelliJ IDEA, link `build-all/pom.xml` as a Maven project, then run **imogene-build → Lifecycle → install**. Use **clean** first when you need a full rebuild.
+This command builds the complete multi-module project.
 
-Maven automatically resolves the module build order:
+### Build Order
 
-1. `Imogene-Shared`
-2. `Imogene-Gen`
-3. `Imogene-GA`
-4. Original Imogene (`comp6003`)
+Maven resolves the module dependencies automatically:
+
+1. Imogene-Shared
+2. Imogene-Gen
+3. Imogene-GA
+4. Original Imogene application (`comp6003`)
 5. Build coordinator (`imogene-build`)
 
-The `install` goal also installs the libraries into Maven's configured local repository; no manual JAR copying is required.
+The `install` goal also installs the libraries into Maven's
+configured local repository.
 
-## Run the application
+No manual JAR copying is required.
 
-Start these Java `main` classes in IntelliJ IDEA:
+### Building with IntelliJ IDEA
 
-| Component | Main class | Port |
-| --- | --- | --- |
-| Image generation service | `com.service.GenService` in `Imogene-Gen` | `8082` |
-| GA service | `com.service.GAService` in `Imogene-GA` | `8081` |
-| Main backend / gateway | `com.backend.BackendApplication` in the original project | `8080` |
-| Swing desktop application | `com.application.Application` in the original project | — |
+If Maven is unavailable in PowerShell:
 
-The browser interface is available at `http://localhost:8080` and uses the same backend endpoints as the desktop application's remote mode.
+1. Open the repository in IntelliJ IDEA.
+2. Link `build-all/pom.xml` as a Maven project.
+3. Open the Maven tool window.
+4. Navigate to `imogene-build`.
+5. Run **Lifecycle → install**.
 
-For **Remote Mode**, start Imogene-Gen and Imogene-GA first, then the backend, then the desktop application. The desktop application communicates with the backend on port `8080`; it does **not** call either feature service directly.
+Run **clean** first when a full rebuild is required.
 
-For **Local Mode**, the desktop application uses the imported GA library. The GA service is not required for local GA execution.
+---
 
-The main backend forwards `/generate` and `/filter` to Imogene-Gen on port `8082`.
+## Running the Application
 
-## GA API endpoints
+Start the following Java main classes in IntelliJ IDEA.
 
-The GA service exposes the following endpoints. The main backend forwards matching requests to it:
+| Component | Main Class | Port |
+|-----------|------------|------|
+| Image Generation Service | `com.service.GenService` | 8082 |
+| Genetic Algorithm Service | `com.service.GAService` | 8081 |
+| Main Backend | `com.backend.BackendApplication` | 8080 |
+| Desktop Application | `com.application.Application` | N/A |
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `POST` | `/ga/start` | Initialise the GA using configuration parameters and optional target image data |
-| `POST` | `/ga/step` | Execute one generation and return image pixel data |
-| `GET` | `/ga/best` | Retrieve the best image from the most recently completed generation |
-| `POST` | `/ga/smooth` | Apply smoothing to the current GA population and return an image |
+### Browser Interface
 
-Example requests through the main backend using PowerShell:
+Once the backend is running, access the browser interface at:
+
+http://localhost:8080
+
+The browser interface communicates with the same backend
+services used by the desktop application's Remote Mode.
+
+### Remote Mode
+
+Start the components in the following order:
+
+1. Imogene-Gen service
+2. Imogene-GA service
+3. Main backend
+4. Desktop application
+
+In Remote Mode, the desktop application communicates with
+the backend on port `8080`.
+
+The backend forwards requests to the appropriate services.
+
+The desktop application does not directly communicate with
+the standalone feature services.
+
+### Local Mode
+
+In Local Mode, the desktop application uses the imported
+Java libraries directly.
+
+The standalone GA HTTP service is not required for local
+genetic algorithm execution.
+
+---
+
+## Genetic Algorithm API
+
+The Imogene-GA service provides HTTP endpoints for executing
+genetic algorithm operations.
+
+The main backend forwards matching requests to the service.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/ga/start` | Initialise the genetic algorithm |
+| POST | `/ga/step` | Execute one generation |
+| GET | `/ga/best` | Retrieve the best generated image |
+| POST | `/ga/smooth` | Apply smoothing to the current population |
+
+### Example Requests
+
+Initialise the genetic algorithm:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri "http://localhost:8080/ga/start?width=20&height=20&population=20&elite=2&regeneration=2"
-
-$image = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/ga/step"
-$image.Count  # Expected: 20 rows
-
-$best = Invoke-RestMethod -Method Get -Uri "http://localhost:8080/ga/best"
-$best.Count   # Expected: 20 rows
 ```
 
-These example requests use the default checkerboard fitness function, so no target image is required. Image-based fitness functions require a matching target image in the request body.
+Execute one generation:
 
-## Imogene-Gen API
+```powershell
+$image = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/ga/step"
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/generate?type=randomBitmap&height=20&width=20` | Generate random pixels |
-| `GET` | `/generate?type=randomColour&height=20&width=20` | Generate a solid random colour |
-| `POST` | `/filter` | Apply a filter or spectral projection to an image |
+$image.Count
+```
 
-The desktop application uses the Imogene-Gen library in Local Mode and reaches these same operations through the backend gateway in Remote Mode.
+Retrieve the best image:
 
-## Tests
+```powershell
+$best = Invoke-RestMethod -Method Get -Uri "http://localhost:8080/ga/best"
 
-The multi-module Maven build executes the consolidated test suite in the original application module:
+$best.Count
+```
+
+These examples use the default checkerboard fitness function,
+so no target image is required.
+
+Image-based fitness functions require a matching target image
+in the request body.
+
+---
+
+## Image Generation API
+
+Imogene-Gen provides image generation and filtering operations.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/generate?type=randomBitmap&height=20&width=20` | Generate random pixels |
+| GET | `/generate?type=randomColour&height=20&width=20` | Generate a solid random colour |
+| POST | `/filter` | Apply image filtering or spectral projection |
+
+The desktop application uses the Imogene-Gen library directly
+in Local Mode.
+
+In Remote Mode, requests are forwarded through the main backend
+to the Imogene-Gen service on port `8082`.
+
+---
+
+## Saving and Loading Projects
+
+One of the features implemented during development was the
+ability to preserve complete editing sessions.
+
+### Save Project
+
+Use:
+
+**File → Save Project**
+
+Projects are saved using the `.imogene` file extension.
+
+Saved projects preserve:
+
+- Current image data
+- Undo history
+- Redo history
+- Image dimensions
+- Upscaling factor
+
+### Open Project
+
+Use:
+
+**File → Open Project**
+
+Opening a saved project restores the editing session,
+including available undo and redo operations.
+
+### Image Export
+
+The application also supports conventional image formats:
+
+- PNG
+- JPG
+- BMP
+
+Unlike `.imogene` project files, exported images do not
+preserve editing history.
+
+An active genetic algorithm should be reset before saving
+or opening a project.
+
+---
+
+## Testing
+
+The team performed testing to verify that the enhanced
+functionality integrated correctly with the existing application.
+
+The multi-module Maven build executes the consolidated test
+suite located in the original application module.
+
+Run:
 
 ```powershell
 mvn -f build-all/pom.xml test
 ```
 
-The suite covers the original application, GA HTTP integration, image generation, and image filtering tests.
+### Test Coverage
 
-The GA tests cover initialisation, generation output, best-image retrieval, invalid configuration, executing a step before initialisation, and smoothing. The generation tests cover image creation and filtering, while the original application tests cover image-related functionality.
+The test suite includes:
 
-## Project files
+**Original Application**
+- Existing image-related functionality
 
-Use **File → Save Project** to save an Imogene project as an `.imogene` file.
-Project files preserve the current image, undo history, redo history, image
-dimensions, and upscaling factor. Use **File → Open Project** to restore that
-state, including the available undo and redo operations. Ordinary **Save Image**
-and **Load Image** remain available for PNG, JPG, and BMP image files; those
-formats do not contain Imogene editing history. Reset an active genetic
-algorithm before saving or opening a project.
+**Image Generation**
+- Image creation
+- Image filtering
+
+**Genetic Algorithm**
+- GA initialisation
+- Generation output
+- Best-image retrieval
+- Invalid configuration handling
+- Executing steps before initialisation
+- Smoothing functionality
+- HTTP integration
+
+Testing helped identify integration issues and verify
+the behaviour of the different modules.
+
+---
 
 ## Troubleshooting
 
-- **`mvn` is not recognised:** use IntelliJ IDEA's bundled Maven and the `build-all` project.
-- **Maven cannot resolve `imogene-shared` or `imogene-ga`:** run the full reactor build using `build-all/pom.xml`, rather than building the original module in isolation from a fresh clone.
-- **HTTP 502 / “GA service unavailable on port 8081”:** start `com.service.GAService` and confirm that it is listening on port `8081`.
-- **Port already in use:** stop any previous instance of the corresponding service before launching it again.
+### Maven Not Recognised
 
-## Development status
+If `mvn` is not recognised in PowerShell, use IntelliJ IDEA's
+bundled Maven.
 
-The Imogene-Gen and Imogene-GA extractions, standalone services, reusable libraries,
-and gateway forwarding are implemented. The reactor build in `build-all/pom.xml`
-builds the shared library, both feature libraries, and the original Imogene
-application together.
+Open the `build-all` Maven project and run the install lifecycle.
+
+### Maven Dependency Errors
+
+If Maven cannot resolve `imogene-shared` or `imogene-ga`,
+run the complete reactor build:
+
+```powershell
+mvn -f build-all/pom.xml clean install
+```
+
+Avoid building the original application module independently
+before installing its dependencies.
+
+### GA Service Unavailable
+
+If the backend returns an HTTP 502 error indicating that
+the GA service is unavailable:
+
+1. Start `com.service.GAService`.
+2. Confirm that the service is listening on port `8081`.
+3. Restart the backend if necessary.
+
+### Port Already in Use
+
+Stop any previously running instance of the relevant
+service before starting another instance.
+
+---
+
+## Development Status
+
+The COMP6003 Imogene project was completed as a collaborative
+software engineering assignment.
+
+The enhanced application includes:
+
+- Extracted Imogene-Gen and Imogene-GA modules
+- Reusable Java libraries
+- Standalone HTTP services
+- Backend gateway forwarding
+- Browser-based image editing
+- Persistent project saving and restoration
+- Consolidated testing
+- Multi-module Maven build configuration
+
+The completed system demonstrates the integration of
+desktop applications, reusable software libraries,
+HTTP services, and browser-based interfaces.
+
+---
+
+## Academic Attribution
+
+This repository contains work completed as part of the
+COMP6003 Software Engineering Practice module at the
+University of Kent.
+
+The project was developed collaboratively by a team of
+three students, building upon an existing Imogene application.
+
+The implementation represents the combined contributions
+of the group.
+
+My individual contributions are documented in the
+"My Contributions" section above.
+
+This repository is maintained as a personal software
+engineering portfolio project to demonstrate the technical
+skills and experience gained during development.
