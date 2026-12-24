@@ -10,6 +10,9 @@ out/
 # Maven build output
 target/
 
+# Node.js dependencies
+node_modules/
+
 ### Eclipse ###
 .apt_generated
 .classpath
